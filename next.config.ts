@@ -10,11 +10,10 @@ const nextConfig: NextConfig = {
 
   async rewrites() {
     const apiBase =
-      process.env.API_BASE_URL ??
-      (process.env.NODE_ENV === "production" ? "" : "http://localhost:3003");
-    if (!apiBase) {
-      throw new Error("API_BASE_URL must be set in production");
-    }
+      process.env.API_BASE_URL?.trim() ||
+      (process.env.NODE_ENV === "production"
+        ? "https://api.unicomteam.com"
+        : "http://localhost:3003");
 
     return {
       beforeFiles: [

@@ -16,9 +16,10 @@ type Session = { user: SessionUser };
 
 function apiBase() {
   const base =
-    process.env.API_BASE_URL ??
-    (process.env.NODE_ENV === "production" ? "" : "http://localhost:3003");
-  if (!base) throw new Error("API_BASE_URL must be set in production");
+    process.env.API_BASE_URL?.trim() ||
+    (process.env.NODE_ENV === "production"
+      ? "https://api.unicomteam.com"
+      : "http://localhost:3003");
   return base.replace(/\/$/, "");
 }
 
