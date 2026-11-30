@@ -1,6 +1,6 @@
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireAdmin } from "@/lib/auth";
-import { getCapTable } from "@/lib/shares";
+import type { CapTable, Department, UserRole } from "@/types/domain";
 import {
   deleteTeamMember,
   resetUserPassword,
@@ -17,28 +17,31 @@ export const dynamic = "force-dynamic";
 export default async function TeamPage() {
   const admin = await requireAdmin();
 
-  const team = await prisma.user.findMany({
-    orderBy: [{ active: "desc" }, { name: "asc" }],
-    include: {
+  const { team, capTable } = await serverApiGet<{
+    team: {
+      id: string;
+      name: string | null;
+      email: string;
+      image: string | null;
+      role: UserRole[];
+      title: string | null;
+      department: Department | null;
+      active: boolean;
       _count: {
-        select: {
-          assignments: true,
-          ledProjects: true,
-          tasks: true,
-          earnings: true,
-          payoutRequests: true,
-        },
-      },
-    },
-  });
+        assignments: number;
+        ledProjects: number;
+        tasks: number;
+        earnings: number;
+        payoutRequests: number;
+      };
+    }[];
+    capTable: CapTable;
+  }>("/api/admin/team");
 
   const activeAdmins = team.filter(
     (u) => u.active && u.role.includes("ADMIN"),
   ).length;
 
-  // Equity, so a partner's stake is visible next to their name rather than
-  // only on the wallet page. One query for everyone, then a lookup per row.
-  const capTable = await getCapTable();
   const holdings = new Map(capTable.rows.map((r) => [r.userId, r]));
 
   const partners = team.filter((u) => u.role.includes("PARTNER")).length;

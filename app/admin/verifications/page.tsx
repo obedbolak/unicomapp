@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
+import type { CertificateStatus } from "@/types/domain";
 import {
   Card,
   PageHeader,
@@ -42,24 +43,24 @@ function readableAgent(ua: string | null): string {
 }
 
 export default async function VerificationsPage() {
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const [rows, total, thisMonth, misses] = await Promise.all([
-    prisma.certificateVerification.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: {
-        certificate: { select: { name: true, program: true, status: true } },
-      },
-    }),
-    prisma.certificateVerification.count(),
-    prisma.certificateVerification.count({
-      where: { createdAt: { gte: startOfMonth } },
-    }),
-    prisma.certificateVerification.count({ where: { found: false } }),
-  ]);
+  const { rows, total, thisMonth, misses } = await serverApiGet<{
+    rows: {
+      id: string;
+      certNo: string;
+      found: boolean;
+      ip: string | null;
+      userAgent: string | null;
+      createdAt: Date;
+      certificate: {
+        name: string;
+        program: string;
+        status: CertificateStatus;
+      } | null;
+    }[];
+    total: number;
+    thisMonth: number;
+    misses: number;
+  }>("/api/admin/verifications");
 
   return (
     <>

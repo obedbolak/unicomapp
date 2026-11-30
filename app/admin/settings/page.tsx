@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireAdmin } from "@/lib/auth";
-import { getSettings } from "@/lib/settings";
+import type { Settings } from "@/types/domain";
 import { updateNotificationPrefs, updateOrgSettings } from "../settings-actions";
 import { Card, PageHeader } from "@/components/dashboard/ui";
 
@@ -12,13 +12,10 @@ export default async function SettingsPage() {
   const admin = await requireAdmin();
   if (!admin) redirect("/login?callbackUrl=/admin/settings");
 
-  const [settings, me] = await Promise.all([
-    getSettings(),
-    prisma.user.findUnique({
-      where: { id: admin.id },
-      select: { notifyOnLead: true, notifyOnPayment: true },
-    }),
-  ]);
+  const { settings, me } = await serverApiGet<{
+    settings: Settings;
+    me: { notifyOnLead: boolean; notifyOnPayment: boolean } | null;
+  }>("/api/admin/settings");
 
   return (
     <>
@@ -228,7 +225,8 @@ export default async function SettingsPage() {
             <p className="dash-hint">
               These preferences are stored, but no delivery channel is wired up
               yet — the notification bell in the topbar is still decorative.
-              Hooking them to EmailJS is a small follow-up.
+              Transactional email is sent through SES; these preferences do
+              not control email delivery yet.
             </p>
 
             <div className="dash-actions">

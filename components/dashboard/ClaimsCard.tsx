@@ -6,7 +6,8 @@
 // sitting at PENDING cannot be withdrawn, and is shown apart from the balance
 // for exactly that reason.
 
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
+import type { EarningStatus } from "@/types/domain";
 import { submitClaim, withdrawClaim } from "@/app/admin/wallet-actions";
 import { Badge, Card, Table, money, shortDate } from "./ui";
 
@@ -17,27 +18,23 @@ function currentMonth(): string {
 }
 
 export default async function ClaimsCard({ userId }: { userId: string }) {
-  const [assignments, claims] = await Promise.all([
-    prisma.projectAssignment.findMany({
-      where: {
-        userId,
-        project: { status: { notIn: ["CANCELLED"] } },
-      },
-      select: {
-        project: { select: { id: true, title: true, status: true } },
-      },
-      orderBy: { assignedAt: "desc" },
-    }),
-    prisma.earning.findMany({
-      where: { userId, source: { in: ["PROJECT_FEE", "MONTHLY"] } },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      include: {
-        project: { select: { title: true } },
-        decidedBy: { select: { name: true } },
-      },
-    }),
-  ]);
+  const { assignments, claims } = await serverApiGet<{
+    assignments: {
+      project: { id: string; title: string; status: string };
+    }[];
+    claims: {
+      id: string;
+      createdAt: Date;
+      source: string;
+      periodMonth: string | null;
+      note: string | null;
+      amount: string | number;
+      currency: string;
+      status: EarningStatus;
+      project: { title: string } | null;
+      decidedBy: { name: string | null } | null;
+    }[];
+  }>(`/api/dashboard/claims?userId=${encodeURIComponent(userId)}`);
 
   const pending = claims.filter((c) => c.status === "PENDING");
   const pendingTotal = pending.reduce((sum, c) => sum + Number(c.amount), 0);

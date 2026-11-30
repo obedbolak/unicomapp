@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import Shell, { type NavItem } from "@/components/dashboard/Shell";
 
@@ -28,33 +27,17 @@ export default async function DashboardLayout({
       section: "Account",
     },
     { href: "/dashboard/settings", label: "Settings", icon: "settings" },
-
-    ...(user.role?.includes("ADMIN")
-      ? ([
-          { href: "/admin", label: "Overview", icon: "spark", section: "Admin" },
-          { href: "/admin/enrollments", label: "Enrollments", icon: "users" },
-          { href: "/admin/payments", label: "Payments", icon: "wallet" },
-          { href: "/admin/certificates", label: "Certificates", icon: "award" },
-          { href: "/admin/projects", label: "Projects", icon: "briefcase" },
-          { href: "/admin/team", label: "Team", icon: "team" },
-          { href: "/admin/wallet", label: "Wallet", icon: "wallet" },
-        ] as NavItem[])
-      : []),
   ];
-
-  // From the database, not the session — see the note in app/admin/layout.tsx.
-  const me = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { name: true, email: true, title: true, image: true },
-  });
 
   return (
     <Shell
       nav={nav}
-      userName={me?.name ?? me?.email ?? "Team member"}
-      userTitle={me?.title}
-      userImage={me?.image}
+      userName={user.name ?? user.email ?? "Team member"}
+      userTitle={user.title}
+      userImage={user.image}
       profileHref="/dashboard/profile"
+      workspace="staff"
+      canSwitchWorkspace={user.role.includes("ADMIN")}
     >
       {children}
     </Shell>

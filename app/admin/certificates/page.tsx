@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { issueCertificate, setCertificateStatus } from "../actions";
 import {
   Badge,
@@ -13,7 +13,11 @@ import { IconAward, IconCheck, IconSearch } from "@/components/dashboard/icons";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 import EnrollmentPicker from "@/components/dashboard/EnrollmentPicker";
-import { eligibleEnrollments } from "@/lib/certificate-enrollments";
+import type {
+  CertificateStatus,
+  CertificateType,
+  EnrollmentCert,
+} from "@/types/domain";
 import {
   issueCertificatesBulk,
   resendCertificateEmail,
@@ -33,28 +37,28 @@ export default async function CertificatesPage({
     return Array.isArray(v) ? v[0] : v;
   };
 
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const [certificates, valid, revoked, checksThisMonth, enrollmentOptions] =
-    await Promise.all([
-      prisma.certificate.findMany({
-        orderBy: { dateIssued: "desc" },
-        take: 200,
-        include: {
-          _count: { select: { verifications: true } },
-          enrollment: { select: { email: true } },
-          student: { select: { email: true } },
-        },
-      }),
-      prisma.certificate.count({ where: { status: "VALID" } }),
-      prisma.certificate.count({ where: { status: "REVOKED" } }),
-      prisma.certificateVerification.count({
-        where: { createdAt: { gte: startOfMonth } },
-      }),
-      eligibleEnrollments(),
-    ]);
+  const { certificates, valid, revoked, checksThisMonth, enrollmentOptions } =
+    await serverApiGet<{
+      certificates: {
+        id: string;
+        certNo: string;
+        type: CertificateType;
+        status: CertificateStatus;
+        name: string;
+        program: string;
+        department: string;
+        periodStart: Date;
+        periodEnd: Date;
+        dateIssued: Date;
+        _count: { verifications: number };
+        enrollment: { email: string } | null;
+        student: { email: string } | null;
+      }[];
+      valid: number;
+      revoked: number;
+      checksThisMonth: number;
+      enrollmentOptions: EnrollmentCert[];
+    }>("/api/admin/certificates");
 
   const today = new Date().toISOString().slice(0, 10);
   const ready = enrollmentOptions.filter((e) => e.periodStart && e.periodEnd);

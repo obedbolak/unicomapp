@@ -6,8 +6,8 @@
 // and the type is part of the number (UCT-INT-… is always an internship).
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGetOrNotFound } from "@/lib/api.server";
+import type { CertificateStatus, CertificateType } from "@/types/domain";
 import { Badge, Card, PageHeader } from "@/components/dashboard/ui";
 import SubmitButton from "@/components/ui/SubmitButton";
 import { updateCertificate } from "../../certificate-actions";
@@ -28,11 +28,23 @@ export default async function EditCertificatePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const c = await prisma.certificate.findUnique({
-    where: { id },
-    include: { file: { select: { createdAt: true } } },
-  });
-  if (!c) notFound();
+  const { certificate: c } = await serverApiGetOrNotFound<{
+    certificate: {
+      id: string;
+      certNo: string;
+      type: CertificateType;
+      status: CertificateStatus;
+      name: string;
+      program: string;
+      department: string;
+      periodStart: Date;
+      periodEnd: Date;
+      dateIssued: Date;
+      supervisorName: string;
+      supervisorTitle: string;
+      file: { createdAt: Date } | null;
+    };
+  }>(`/api/admin/certificates/${encodeURIComponent(id)}`);
 
   return (
     <>

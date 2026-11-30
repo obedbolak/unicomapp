@@ -1,353 +1,488 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
-  motion,
-  useInView,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "framer-motion";
-import { ArrowRight, Pause, Play, Star } from "lucide-react";
+  BarChart3,
+  CircleCheck,
+  Code2,
+  Compass,
+  MessageCircle,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react";
+import {
+  SiFacebook,
+  SiInstagram,
+  SiNextdotjs,
+  SiNodedotjs,
+  SiReact,
+  SiTiktok,
+  SiTypescript,
+  SiYoutube,
+} from "react-icons/si";
 import { services } from "@/app/services/data";
 import "@/app/hero.css";
 
 /* ── Content ─────────────────────────────────────────────────────────────── */
 
-const carouselImages = [
-  "https://pub-7fd63a2e70b04035b7d924eefdda4be9.r2.dev/media/d5d9b668-ca4a-4030-a249-30fb1d82a935-d1570c9e2eec347288e189dc96ace828-edited.png",
-  "https://pub-7fd63a2e70b04035b7d924eefdda4be9.r2.dev/media/e4717b70-63a3-49a2-8008-0bbd3bbcb1fc-96e51f04-ad45-4560-87d7-4f7e8a7cb1ba_removalai_preview.png",
-  "https://pub-7fd63a2e70b04035b7d924eefdda4be9.r2.dev/media/20273d53-ffcf-447b-9f37-736b2b69f70d-eeaca5bae7807810e402477eddbcba42-edited.png",
-  "https://pub-7fd63a2e70b04035b7d924eefdda4be9.r2.dev/media/e4717b70-63a3-49a2-8008-0bbd3bbcb1fc-96e51f04-ad45-4560-87d7-4f7e8a7cb1ba_removalai_preview.png",
-  "https://pub-7fd63a2e70b04035b7d924eefdda4be9.r2.dev/media/e4717b70-63a3-49a2-8008-0bbd3bbcb1fc-96e51f04-ad45-4560-87d7-4f7e8a7cb1ba_removalai_preview.png",
-];
+// One icon family (lucide, 1.5px stroke) for all five services. The order
+// matches `services`: Engineering, Growth, Development, Social, Strategy.
+const ICONS = [Code2, BarChart3, Smartphone, MessageCircle, Compass];
 
-// Each service gets its own light colour. Some of the photos repeat, so the
-// colour is what makes every slide feel distinct.
-const ACCENTS = ["#3385ff", "#ff8c00", "#4da3ff", "#ff5a2b", "#ffb300"];
-
-// How long each service stays on screen. It is passed to the progress bar's
-// animation-duration, and that animation is the slideshow timer.
+// How long each service stays on screen during autoplay.
 const SLIDE_MS = 6000;
 
-const slides = services.map((service, index) => ({
+const slides = services.map((service, i) => ({
   ...service,
-  image: carouselImages[index] ?? carouselImages[0],
-  accent: ACCENTS[index % ACCENTS.length],
+  Icon: ICONS[i % ICONS.length],
 }));
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const rise = (i: number) => ({ "--i": i }) as CSSProperties;
+const Sk = ({ w, accent }: { w: string; accent?: boolean }) => (
+  <i className="uh-sk" data-accent={accent} style={{ width: w }} />
+);
 
-/* ── Counter ─────────────────────────────────────────────────────────────── */
+/* ── Panels ──────────────────────────────────────────────────────────────────
+   Illustrative UI for each service. Swap any of these for a real product
+   screenshot or case study as soon as you have one.                          */
 
-function Counter({
-  to,
-  decimals = 0,
-  suffix = "",
-  duration = 1800,
-}: {
-  to: number;
-  decimals?: number;
-  suffix?: string;
-  duration?: number;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!inView || reduce) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - t0) / duration, 1);
-      setValue(to * (1 - Math.pow(1 - p, 3))); // ease-out cubic
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, reduce, to, duration]);
-
-  // With reduced motion the number is simply shown, no counting up.
-  const shown = reduce && inView ? to : value;
-
+function CodePanel() {
+  const lines = [
+    <>
+      <span className="uh-code-keyword">import</span> {"{ App }"}{" "}
+      <span className="uh-code-keyword">from</span>{" "}
+      <span className="uh-code-string">&quot;./app&quot;</span>;
+    </>,
+    <>
+      <span className="uh-code-keyword">export default function</span> Page() {"{"}
+    </>,
+    <>{"  "}return (</>,
+    <>{"    "}&lt;main&gt;</>,
+    <>
+      {"      "}&lt;<span className="uh-code-component">App</span> /&gt;
+    </>,
+    <>{"    "}&lt;/main&gt;</>,
+    <>{"  "});</>,
+    <>{"}"}</>,
+  ];
   return (
-    <span ref={ref}>
-      {shown.toFixed(decimals)}
-      {suffix}
-    </span>
+    <div className="uh-code">
+      <div className="uh-code-heading">
+        <div className="uh-code-file">
+          <SiNextdotjs aria-hidden />
+          <span>web-platform <span>/</span> app/page.tsx</span>
+        </div>
+        <div className="uh-code-tools" aria-label="Next.js, React, TypeScript, and Node.js">
+          <SiReact title="React" />
+          <SiTypescript title="TypeScript" />
+          <SiNodedotjs title="Node.js" />
+          <span className="uh-code-language">TSX</span>
+        </div>
+      </div>
+      <ul className="uh-tree">
+        <li>▾ app</li>
+        <li className="uh-tree-active">　page.tsx</li>
+        <li>　layout.tsx</li>
+        <li>▸ components</li>
+        <li>▸ public</li>
+        <li>package.json</li>
+      </ul>
+      <div className="uh-code-editor">
+        {lines.map((line, i) => (
+          <div className="uh-line" key={i}>
+            <span>{i + 1}</span>
+            <code>{line}</code>
+          </div>
+        ))}
+        <div className="uh-status">
+          <div>
+            <small>Build</small>
+            <strong><CircleCheck aria-hidden /> Passing</strong>
+          </div>
+          <div>
+            <small>Deploy</small>
+            <strong><CircleCheck aria-hidden /> Live</strong>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
+
+function GrowthPanel() {
+  const platforms = [
+    { name: "Instagram", Icon: SiInstagram, className: "instagram" },
+    { name: "Facebook", Icon: SiFacebook, className: "facebook" },
+    { name: "TikTok", Icon: SiTiktok, className: "tiktok" },
+    { name: "YouTube", Icon: SiYoutube, className: "youtube" },
+  ];
+
+  return (
+    <div className="uh-growth">
+      <div className="uh-growth-heading">
+        <div>
+          <strong>Campaign performance</strong>
+          <small>Social overview · Last 30 days</small>
+        </div>
+        <div className="uh-platforms" aria-label="Connected social platforms">
+          {platforms.map(({ name, Icon, className }) => (
+            <span className={`uh-platform uh-platform--${className}`} title={name} key={name}>
+              <Icon aria-hidden />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="uh-stats">
+        <div className="uh-stat">
+          <small>Reach</small>
+          <strong>24.8k</strong>
+          <span className="uh-stat-change">↗ 18.6%</span>
+        </div>
+        <div className="uh-stat">
+          <small>Engagement</small>
+          <strong>8.6%</strong>
+          <span className="uh-stat-change">↗ 2.4%</span>
+        </div>
+        <div className="uh-stat">
+          <small>New leads</small>
+          <strong>1,240</strong>
+          <span className="uh-stat-change">↗ 12.2%</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 560 190" preserveAspectRatio="none" role="presentation">
+        <path d="M0 47H560M0 95H560M0 142H560" className="uh-grid-line" />
+        <path d="M0 175C150 165 300 145 560 105" className="uh-series-b" />
+        <path
+          d="M0 165C80 155 150 130 230 108S380 60 460 40 530 22 560 14"
+          className="uh-series-a"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function MobilePanel() {
+  return (
+    <div className="uh-mobile-preview">
+      <div className="uh-mobile-stack">
+        <small>Built with</small>
+        <span title="React"><SiReact aria-hidden /></span>
+        <span title="TypeScript"><SiTypescript aria-hidden /></span>
+        <span title="Node.js"><SiNodedotjs aria-hidden /></span>
+      </div>
+      <div className="uh-phones">
+        {[0, 1, 2].map((p) => (
+          <div className="uh-phone" data-lift={p === 1} key={p}>
+            <div className="uh-phone-hero" data-accent={p === 0} />
+            {[0, 1, 2].map((r) => (
+              <div className="uh-phone-row" key={r}>
+                <span />
+                <div>
+                  <Sk w="85%" />
+                  <Sk w="55%" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SocialPanel() {
+  const platforms = [
+    { name: "Instagram", Icon: SiInstagram, className: "instagram" },
+    { name: "Facebook", Icon: SiFacebook, className: "facebook" },
+    { name: "TikTok", Icon: SiTiktok, className: "tiktok" },
+  ];
+  const days: [string, [number, boolean][]][] = [
+    [
+      "Mon",
+      [
+        [60, true],
+        [40, false],
+      ],
+    ],
+    [
+      "Tue",
+      [
+        [40, false],
+        [70, false],
+      ],
+    ],
+    [
+      "Wed",
+      [
+        [80, false],
+        [36, true],
+      ],
+    ],
+    ["Thu", [[50, false]]],
+    [
+      "Fri",
+      [
+        [36, true],
+        [64, false],
+      ],
+    ],
+    ["Sat", [[70, false]]],
+    ["Sun", [[40, false]]],
+  ];
+  return (
+    <div className="uh-social-planner">
+      <div className="uh-social-heading">
+        <div>
+          <strong>Content calendar</strong>
+          <small>This week · 12 scheduled posts</small>
+        </div>
+        <div className="uh-platforms" aria-label="Social channels">
+          {platforms.map(({ name, Icon, className }) => (
+            <span className={`uh-platform uh-platform--${className}`} title={name} key={name}>
+              <Icon aria-hidden />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="uh-cal">
+        {days.map(([d, cells]) => (
+          <div key={d}>
+            <small>{d}</small>
+            {cells.map(([h, a], i) => (
+              <span key={i} data-accent={a} style={{ height: h }} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="uh-stats uh-stats--two">
+        {["Reach", "Engagement"].map((l) => (
+          <div className="uh-stat" key={l}>
+            <small>{l}</small>
+            <Sk w="45%" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StrategyPanel() {
+  const rows: [string, number, number, boolean][] = [
+    ["Discover", 0, 30, true],
+    ["Plan", 25, 30, false],
+    ["Build", 50, 35, false],
+    ["Launch", 80, 20, false],
+  ];
+  return (
+    <div className="uh-gantt">
+      <div className="uh-months">
+        {[1, 2, 3, 4].map((m) => (
+          <small key={m}>Month {m}</small>
+        ))}
+      </div>
+      {rows.map(([n, l, w, a]) => (
+        <div className="uh-grow" key={n}>
+          <small>{n}</small>
+          <div>
+            <span data-accent={a} style={{ left: `${l}%`, width: `${w}%` }} />
+          </div>
+        </div>
+      ))}
+      <div className="uh-milestone">
+        <small>Milestone</small>
+        <Sk w="38%" />
+      </div>
+    </div>
+  );
+}
+
+const PANELS = [
+  CodePanel,
+  GrowthPanel,
+  MobilePanel,
+  SocialPanel,
+  StrategyPanel,
+];
 
 /* ── Hero ────────────────────────────────────────────────────────────────── */
 
 export default function HeroSection() {
   const [active, setActive] = useState(0);
-  const [userPaused, setUserPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const [interacted, setInteracted] = useState(false);
+  const [stopped, setStopped] = useState(false); // true once the visitor picks a tab
+  const [onScreen, setOnScreen] = useState(true);
+  const [reduce, setReduce] = useState(false);
 
   const rootRef = useRef<HTMLElement>(null);
-  const onScreen = useInView(rootRef, { amount: 0.25 });
-  const reduce = useReducedMotion();
 
-  // The slideshow holds still while the visitor is reading or pointing at it,
-  // while it is scrolled out of view, or when they press pause.
-  const paused = userPaused || hovering || keyboardFocus || !onScreen;
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  const next = useCallback(
-    () => setActive((i) => (i + 1) % slides.length),
-    [],
-  );
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setOnScreen(entry.isIntersecting),
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Autoplay stops for good when the visitor chooses a tab, never starts for
+  // people who prefer reduced motion, and holds still while it is read.
+  const autoplay = !stopped && !reduce;
+  const paused = hovering || keyboardFocus || !onScreen;
+
+  useEffect(() => {
+    if (!autoplay || paused) return;
+
+    const timer = window.setTimeout(() => {
+      setActive((currentIndex) => (currentIndex + 1) % slides.length);
+    }, SLIDE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [active, autoplay, paused]);
 
   const select = (i: number) => {
     setActive(i);
-    setInteracted(true);
-  };
-
-  /* Gentle 3D tilt that follows the pointer over the visual */
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const sx = useSpring(mx, { stiffness: 120, damping: 18, mass: 0.6 });
-  const sy = useSpring(my, { stiffness: 120, damping: 18, mass: 0.6 });
-  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7]);
-  const rotateX = useTransform(sy, [-0.5, 0.5], [6, -6]);
-  const shiftX = useTransform(sx, [-0.5, 0.5], [-14, 14]);
-  const shiftY = useTransform(sy, [-0.5, 0.5], [-10, 10]);
-
-  const onStageMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType === "touch") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set((e.clientX - r.left) / r.width - 0.5);
-    my.set((e.clientY - r.top) / r.height - 0.5);
-  };
-  const onStageLeave = () => {
-    mx.set(0);
-    my.set(0);
+    setStopped(true);
   };
 
   const current = slides[active];
-  const CurrentIcon = current.icon;
 
   return (
     <section
       ref={rootRef}
       className="uh-hero"
-      data-paused={paused}
       aria-label="UnicomTeam introduction"
-      style={{ "--uh-accent": current.accent } as CSSProperties}
     >
-      {/* Background light — decorative */}
-      <div className="uh-bg" aria-hidden="true">
-        <span className="uh-aurora uh-aurora--a" />
-        <span className="uh-aurora uh-aurora--b" />
-        <span className="uh-grid" />
-      </div>
-
       <div className="uh-shell">
         <div className="uh-layout">
           {/* ── Copy ── */}
           <div className="uh-copy">
-            <p className="uh-eyebrow uh-rise" style={rise(0)}>
-              <span className="uh-dot" aria-hidden="true" />
-              Your distributed product team
-            </p>
-
-            <h1 className="uh-title uh-rise" style={rise(1)}>
-              We craft software{" "}
-              <span className="uh-gradient">teams love.</span>
+            <h1 className="uh-title uh-rise" style={rise(0)}>
+              We build software that teams rely on.
             </h1>
 
-            <p className="uh-lead uh-rise" style={rise(2)}>
-              Elite strategy, high-fidelity design and bespoke engineering —
-              one seamless team building systems that scale.
+            <p className="uh-lead uh-rise" style={rise(1)}>
+              Web platforms, mobile apps, marketing and strategy, delivered by
+              one team in Yaoundé.
             </p>
 
-            {/* Every service shares one grid cell, so the height never jumps */}
-            <div className="uh-spot uh-rise" style={rise(3)}>
-              {slides.map((s, i) => {
-                const Icon = s.icon;
-                return (
-                  <div
-                    key={s.slug}
-                    className="uh-spot-item"
-                    data-active={i === active}
-                    aria-hidden={i !== active}
-                  >
-                    <div className="uh-spot-head">
-                      <span className="uh-spot-icon" aria-hidden="true">
-                        <Icon size={20} />
-                      </span>
-                      <div>
-                        <p className="uh-spot-tag">{s.tag}</p>
-                        <h2 className="uh-spot-title">{s.title}</h2>
-                      </div>
-                    </div>
-                    <p className="uh-spot-desc">{s.desc}</p>
-                    <Link
-                      href={`/services/${s.slug}`}
-                      className="uh-link"
-                      tabIndex={i === active ? 0 : -1}
-                    >
-                      Explore {s.title} <ArrowRight size={16} aria-hidden />
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="uh-cta uh-rise" style={rise(4)}>
+            <div className="uh-cta uh-rise" style={rise(2)}>
               <Link href="/contact" className="uh-btn uh-btn--primary">
-                Start a project <ArrowRight size={18} aria-hidden />
+                Start a project
               </Link>
-              <Link href="/projects" className="uh-btn uh-btn--ghost">
+              <Link href="/projects" className="uh-btn uh-btn--text">
                 See our work
               </Link>
             </div>
 
-            <div className="uh-proof uh-rise" style={rise(5)}>
-              <div className="uh-proof-item">
-                <span className="uh-proof-num">
-                  <Counter to={6.7} decimals={1} suffix="k" />
-                </span>
-                <span className="uh-proof-label">Active projects</span>
-              </div>
-              <span className="uh-proof-sep" aria-hidden="true" />
-              <div className="uh-proof-item">
-                <span className="uh-proof-num uh-proof-num--rating">
-                  <Star size={22} fill="currentColor" aria-hidden />
-                  <Counter to={4.8} decimals={1} />
-                </span>
-                <span className="uh-proof-label">1.6k reviews</span>
-              </div>
-            </div>
+            <Link href="/verify" className="uh-verify uh-rise" style={rise(3)}>
+              <ShieldCheck size={24} strokeWidth={1.5} aria-hidden />
+              <span>
+                <strong>Verify a certificate or invoice</strong>
+                <small>Everything we issue can be checked online.</small>
+              </span>
+              <span className="uh-verify-cta">Verify</span>
+            </Link>
           </div>
 
           {/* ── Visual ── */}
           <div
             className="uh-visual uh-rise"
-            style={rise(3)}
+            style={rise(2)}
             onPointerEnter={() => setHovering(true)}
             onPointerLeave={() => setHovering(false)}
             onFocus={(e) => {
               // Only keyboard focus pauses; a mouse click leaves focus on the
-              // tab, and that must not freeze the slideshow indefinitely.
+              // tab and must not freeze the slideshow indefinitely.
               if (e.target.matches(":focus-visible")) setKeyboardFocus(true);
             }}
             onBlur={() => setKeyboardFocus(false)}
           >
-            <motion.div
-              className="uh-stage"
-              onPointerMove={onStageMove}
-              onPointerLeave={onStageLeave}
-              style={{ rotateX, rotateY, transformPerspective: 1100 }}
-            >
-              <div className="uh-orbit uh-orbit--1" aria-hidden="true" />
-              <div className="uh-orbit uh-orbit--2" aria-hidden="true" />
-              <div className="uh-glow" aria-hidden="true" />
-              <div className="uh-floor" aria-hidden="true" />
-
-              <motion.div
-                className="uh-layers"
-                style={{ x: shiftX, y: shiftY }}
-              >
-                {slides.map((s, i) => (
+            <div className="uh-window">
+              <div className="uh-window-body" aria-hidden="true">
+                {PANELS.map((Panel, i) => (
                   <div
-                    key={s.slug}
-                    className="uh-slide"
+                    key={slides[i]?.slug ?? i}
+                    className="uh-panel"
                     data-active={i === active}
-                    aria-hidden={i !== active}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={s.image}
-                      alt={s.title}
-                      width={800}
-                      height={800}
-                      loading={i === 0 ? "eager" : "lazy"}
-                      fetchPriority={i === 0 ? "high" : "auto"}
-                      decoding="async"
-                      draggable={false}
-                      className="uh-img"
-                    />
+                    <Panel />
                   </div>
                 ))}
-              </motion.div>
-
-              <div className="uh-chip uh-chip--service" aria-hidden="true">
-                <span key={active} className="uh-chip-body">
-                  <span className="uh-chip-icon">
-                    <CurrentIcon size={18} />
-                  </span>
-                  <span className="uh-chip-text">
-                    <strong>{current.title}</strong>
-                    <small>{current.tag}</small>
-                  </span>
-                </span>
               </div>
+            </div>
 
-              <div className="uh-chip uh-chip--index" aria-hidden="true">
-                <strong key={active}>{pad(active + 1)}</strong>
-                <span>/ {pad(slides.length)}</span>
-              </div>
-            </motion.div>
-
-            <div className="uh-controls">
-              <div
-                className="uh-rail"
-                role="group"
-                aria-label="Choose a featured service"
-              >
-                {slides.map((s, i) => {
-                  const Icon = s.icon;
+            <div
+              className="uh-tabs"
+              role="group"
+              aria-label="Choose a service"
+            >
+              {slides.map((s, i) => (
+                (() => {
+                  const rawDistance = ((i - active + slides.length) % slides.length);
+                  const distance = rawDistance > slides.length / 2
+                    ? rawDistance - slides.length
+                    : rawDistance;
+                  const angle = distance * (360 / slides.length);
+                  const depth = (Math.cos((angle * Math.PI) / 180) + 1) / 2;
                   return (
                     <button
                       key={s.slug}
                       type="button"
                       className="uh-tab"
                       aria-current={i === active ? "true" : undefined}
+                      aria-label={s.title}
                       onClick={() => select(i)}
+                      style={{
+                        "--uh-orbit-angle": `${angle}deg`,
+                        "--uh-orbit-opacity": `${0.22 + depth * 0.78}`,
+                        "--uh-orbit-scale": `${0.76 + depth * 0.24}`,
+                        "--uh-orbit-z": Math.round(depth * 100),
+                      } as CSSProperties}
                     >
-                      <Icon size={16} aria-hidden />
+                      <s.Icon size={20} strokeWidth={1.5} aria-hidden />
                       <span>{s.tag}</span>
-                      <span className="uh-tab-track" aria-hidden="true">
-                        {i === active && (
-                          <span
-                            key={active}
-                            className="uh-tab-progress"
-                            style={{ animationDuration: `${SLIDE_MS}ms` }}
-                            onAnimationEnd={next}
-                          />
-                        )}
-                      </span>
                     </button>
                   );
-                })}
-              </div>
+                })()
+              ))}
+            </div>
 
-              <button
-                type="button"
-                className="uh-pause"
-                aria-label={userPaused ? "Play slideshow" : "Pause slideshow"}
-                aria-pressed={userPaused}
-                onClick={() => setUserPaused((v) => !v)}
-              >
-                {userPaused ? (
-                  <Play size={16} aria-hidden />
-                ) : (
-                  <Pause size={16} aria-hidden />
-                )}
-              </button>
+            {/* Every caption shares one grid cell, so the height never jumps */}
+            <div className="uh-captions">
+              {slides.map((s, i) => (
+                <div
+                  key={s.slug}
+                  className="uh-caption"
+                  data-active={i === active}
+                  aria-hidden={i !== active}
+                >
+                  <p>{s.desc}</p>
+                  <Link
+                    href={`/services/${s.slug}`}
+                    className="uh-link"
+                    tabIndex={i === active ? 0 : -1}
+                  >
+                    Explore {s.title}
+                  </Link>
+                </div>
+              ))}
             </div>
 
             <p className="uh-sr" aria-live="polite">
-              {interacted ? `Showing ${current.title}` : ""}
+              {stopped ? `Showing ${current.title}` : ""}
             </p>
           </div>
         </div>

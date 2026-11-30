@@ -7,28 +7,32 @@
 // Rendered per project row on /admin/projects inside a <details>, so the page
 // stays a scannable table until you actually want to edit a team.
 
-import { prisma } from "@/lib/prisma";
 import { assignToProject, removeAssignment } from "@/app/admin/wallet-actions";
 
 import SubmitButton from "@/components/ui/SubmitButton";
-export default async function ProjectTeam({
+
+export type ProjectAssignmentItem = {
+  id: string;
+  userId: string;
+  role: string | null;
+  user: { id: string; name: string | null; email: string };
+};
+
+export type StaffMemberOption = {
+  id: string;
+  name: string | null;
+  email: string;
+};
+
+export default function ProjectTeam({
   projectId,
+  assignments,
+  staff,
 }: {
   projectId: string;
+  assignments: ProjectAssignmentItem[];
+  staff: StaffMemberOption[];
 }) {
-  const [assignments, staff] = await Promise.all([
-    prisma.projectAssignment.findMany({
-      where: { projectId },
-      include: { user: { select: { id: true, name: true, email: true } } },
-      orderBy: { assignedAt: "asc" },
-    }),
-    prisma.user.findMany({
-      where: { active: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, email: true },
-    }),
-  ]);
-
   const assignedIds = new Set(assignments.map((a) => a.userId));
   const available = staff.filter((s) => !assignedIds.has(s.id));
 

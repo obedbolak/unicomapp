@@ -8,6 +8,8 @@ import {
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { teamMembers } from "@/lib/data/team";
+import BrandVideoVisual from "@/components/BrandVideoVisual";
+import "./about.css";
 
 /* ── Data ────────────────────────────────────────────────────────────────── */
 
@@ -16,19 +18,19 @@ const values = [
     icon: LightBulbIcon,
     title: "Innovation",
     description:
-      "We push the boundaries of what's possible, implementing cutting-edge tools to give your product an unfair competitive advantage.",
+      "We choose tools and approaches that fit the problem, solve real needs, and leave room for what comes next.",
   },
   {
     icon: ShieldCheckIcon,
     title: "Elite Quality",
     description:
-      "Every line of code and pixel of design undergoes thorough review. We build reliable, premium software meant to scale.",
+      "We care about the details, review our work, and build products with reliability and long-term maintenance in mind.",
   },
   {
     icon: UserGroupIcon,
     title: "Client Synergy",
     description:
-      "We don't work *for* you, we work *with* you. Transparent workflows, persistent communication, and mutual growth define us.",
+      "We work collaboratively, communicate clearly, and keep you involved in decisions throughout the project.",
   },
 ];
 
@@ -46,7 +48,7 @@ const departments = [
   {
     name: "Growth Strategy",
     role: "Marketing & Operations",
-    bio: "Driving massive user acquisition via targeted digital marketing setups and data-backed business growth.",
+    bio: "Planning focused marketing and practical growth initiatives informed by business goals and audience needs.",
   },
 ];
 
@@ -54,52 +56,44 @@ const departments = [
 
 export default function AboutPage() {
   return (
-    <div className="section-page">
+    <div className="section-page about-page">
       <div className="container-7xl">
-        {/* Page Heading */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-12"
+          className="about-intro"
         >
-          <span className="section-eyebrow">Who We Are</span>
-          <h1
-            className="section-heading"
-            style={{ color: "var(--color-text)" }}
-          >
-            Architects of elite{" "}
-            <span className="gradient-text">digital realities</span>
-          </h1>
-          <p
-            className="hero-subtitle"
-            style={{ marginBottom: 0, maxWidth: "680px" }}
-          >
-            UnicomTeam is a global remote software collaborative. We combine
-            high-end software development, mesmerizing creative design, and
-            aggressive digital strategy to scale your business.
-          </p>
+          <div className="about-intro__copy">
+            <span className="section-eyebrow">Who We Are</span>
+            <h1 className="section-heading">
+              A collaborative team for{" "}
+              <span className="gradient-text">ambitious digital work</span>
+            </h1>
+            <p className="hero-subtitle">
+              UnicomTeam brings software development, design, and business
+              strategy together to help organizations build useful digital
+              products and move their ideas forward.
+            </p>
+            <div className="about-intro__actions">
+              <Link href="/contact" className="about-intro__primary">
+                Start a conversation
+              </Link>
+              <Link href="/services" className="about-intro__secondary">
+                Explore our services
+              </Link>
+            </div>
+          </div>
+          <div className="about-intro__visual">
+            <BrandVideoVisual
+              className="hp-brand-video__clip"
+              label="UnicomTeam branded shirt animation"
+            />
+          </div>
         </motion.div>
 
         {/* Two Column Section */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr",
-            gap: "2rem",
-            marginBottom: "5rem",
-          }}
-          className="about-grid"
-        >
-          <style>{`
-            @media (min-width: 1024px) {
-              .about-grid {
-                grid-template-columns: 1fr 420px !important;
-                gap: 3rem !important;
-              }
-            }
-          `}</style>
-
+        <div className="about-grid">
           {/* Left Column */}
           <motion.div
             initial={{ opacity: 0, x: -24 }}
@@ -131,11 +125,10 @@ export default function AboutPage() {
                   fontFamily: "var(--font-display)",
                 }}
               >
-                We believe that modern software shouldn't just run smoothly—it
-                should captivate users instantly. Our team untangles complex
-                technological problems to build incredibly fast, elegant
-                products that accelerate your growth metrics, regardless of your
-                geographic location.
+                We believe good software should work reliably and feel
+                intuitive. Our team helps untangle complex challenges and shape
+                thoughtful digital products that support your business wherever
+                you operate.
               </p>
             </div>
 

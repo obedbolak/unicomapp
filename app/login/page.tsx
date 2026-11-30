@@ -3,145 +3,244 @@
 import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import "@/components/dashboard/dashboard.css";
 import "@/app/dash-glass.css";
+import PasswordInput from "@/components/dashboard/PasswordInput";
+import "./login.css";
 
+type LoginResponse = {
+  error?: string;
+  otpRequired?: boolean;
+  challengeId?: string;
+};
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const requestedCallback = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl =
+    requestedCallback.startsWith("/") && !requestedCallback.startsWith("//")
+      ? requestedCallback
+      : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [challengeId, setChallengeId] = useState("");
+  const [step, setStep] = useState<"credentials" | "otp">("credentials");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    const res = await signIn("credentials", {
-      email: email.trim(),
-      password,
-      redirect: false,
-    });
+    try {
+      const payload =
+        step === "credentials"
+          ? { email: email.trim(), password }
+          : { challengeId, code: code.trim() };
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = (await res.json().catch(() => ({}))) as LoginResponse;
 
-    setLoading(false);
+      if (step === "credentials" && res.status === 202 && result.challengeId) {
+        setChallengeId(result.challengeId);
+        setPassword("");
+        setStep("otp");
+        return;
+      }
 
-    if (res?.error) {
-      setError(res.error);
-      return;
+      if (!res.ok) {
+        setError(result.error || "Sign-in failed. Please try again.");
+        return;
+      }
+
+      router.push(callbackUrl);
+      router.refresh();
+    } catch {
+      setError("Unable to reach the sign-in service. Please try again.");
+    } finally {
+      setLoading(false);
     }
-    router.push(callbackUrl);
-    router.refresh();
+  }
+
+  function backToCredentials() {
+    setStep("credentials");
+    setChallengeId("");
+    setCode("");
+    setError("");
   }
 
   return (
-    <div
-      className="dash"
-      style={{ display: "grid", placeItems: "center", padding: "2rem 1.25rem" }}
-    >
-      <form
-        onSubmit={handleSubmit}
-        className="dash-card"
-        style={{
-          width: "100%",
-          maxWidth: 400,
-          padding: "2rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.9rem",
-        }}
-      >
-        <div style={{ marginBottom: "0.4rem" }}>
-          {/* Same mark as the site header and the dashboard sidebar. */}
+    <main className="staff-login">
+      <section className="staff-login__visual" aria-label="UnicomTeam">
+        <Image
+          src="/team/ceo.png"
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 760px) 100vw, 52vw"
+          className="staff-login__image"
+        />
+        <div className="staff-login__visual-shade" />
+        <div className="staff-login__visual-content">
           <Link
             href="/"
-            className="dash-brand"
-            style={{ padding: 0, marginBottom: "0.9rem" }}
-            title="Back to the website"
+            className="staff-login__brand"
+            aria-label="UnicomTeam home"
           >
             <Image
               src="/images/unicomteam-logo.png"
               alt="UnicomTeam"
               width={342}
               height={100}
-              className="dash-brand-logo"
-              style={{ height: 46 }}
               priority
             />
           </Link>
-          <h1
-            style={{
-              fontSize: "1.4rem",
-              fontWeight: 900,
-              margin: "0 0 0.25rem",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Sign in
-          </h1>
-          <p
-            style={{
-              fontSize: "0.8125rem",
-              color: "var(--dash-ink-muted)",
-              margin: 0,
-            }}
-          >
-            Sign in to your team dashboard.
+          <div className="staff-login__story">
+            <span className="staff-login__eyebrow">STAFF WORKSPACE</span>
+            <h1>
+              Good work
+              <br />
+              starts together.
+            </h1>
+            <p>
+              One place for your projects, tasks, and the people building them.
+            </p>
+          </div>
+          <p className="staff-login__visual-footer">
+            Thoughtful work. Built as a team.
           </p>
         </div>
+      </section>
 
-        <label>
-          <span className="dash-field-label">Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-            className="dash-input"
-            style={{ padding: "0.7rem 0.9rem", fontSize: "0.8125rem" }}
-          />
-        </label>
+      <section className="staff-login__panel">
+        <div className="staff-login__form-wrap">
+          <Link href="/" className="staff-login__mobile-brand">
+            <Image
+              src="/images/unicomteam-logo.png"
+              alt="UnicomTeam"
+              width={342}
+              height={100}
+              priority
+            />
+          </Link>
+          <span className="staff-login__step">
+            {step === "credentials" ? "STAFF SIGN IN" : "TWO-STEP VERIFICATION"}
+          </span>
+          <h2>
+            {step === "credentials" ? "Welcome back" : "Check your email"}
+          </h2>
+          <p className="staff-login__intro">
+            {step === "credentials"
+              ? "Sign in to continue to your team workspace."
+              : `We sent a 6-digit sign-in code to ${email.trim()}.`}
+          </p>
 
-        <label>
-          <span className="dash-field-label">Password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            className="dash-input"
-            style={{ padding: "0.7rem 0.9rem", fontSize: "0.8125rem" }}
-          />
-        </label>
+          <form onSubmit={handleSubmit} className="staff-login__form">
+            {step === "credentials" ? (
+              <>
+                <label className="staff-login__field">
+                  <span>Email address</span>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    required
+                    className="dash-input"
+                    placeholder="you@unicomteam.com"
+                  />
+                </label>
 
-        {error && (
-          <span style={{ fontSize: "0.75rem", color: "#f87171" }}>{error}</span>
-        )}
+                <label className="staff-login__field">
+                  <span>Password</span>
+                  <PasswordInput
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                    className="dash-input"
+                    placeholder="Enter your password"
+                  />
+                </label>
+              </>
+            ) : (
+              <label className="staff-login__field">
+                <span>Verification code</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) =>
+                    setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  required
+                  autoFocus
+                  className="dash-input staff-login__code"
+                  placeholder="000000"
+                  aria-describedby="otp-help"
+                />
+                <small id="otp-help">
+                  The code expires in 10 minutes. Check your spam folder if it
+                  doesn’t arrive.
+                </small>
+              </label>
+            )}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="dash-btn dash-btn--primary"
-          style={{
-            marginTop: "0.4rem",
-            padding: "0.8rem",
-            fontSize: "0.8125rem",
-            opacity: loading ? 0.6 : 1,
-            cursor: loading ? "not-allowed" : "pointer",
-          }}
-        >
-          {loading ? "Signing in…" : "Sign in →"}
-        </button>
-      </form>
-    </div>
+            {error && (
+              <p className="staff-login__error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading || (step === "otp" && code.length !== 6)}
+              className="dash-btn dash-btn--primary staff-login__submit"
+            >
+              {loading
+                ? step === "credentials"
+                  ? "Sending code…"
+                  : "Verifying…"
+                : step === "credentials"
+                  ? "Continue securely"
+                  : "Verify and sign in"}
+            </button>
+          </form>
+
+          {step === "otp" && (
+            <button
+              type="button"
+              className="staff-login__back"
+              onClick={backToCredentials}
+              disabled={loading}
+            >
+              ← Back to sign in
+            </button>
+          )}
+
+          <p className="staff-login__support">
+            Need help signing in?{" "}
+            <a href="mailto:contact@unicomteam.com">Contact the team</a>
+          </p>
+        </div>
+        <footer className="staff-login__footer">
+          <span>UnicomTeam staff workspace</span>
+          <Link href="/">Back to website</Link>
+        </footer>
+      </section>
+    </main>
   );
 }
 

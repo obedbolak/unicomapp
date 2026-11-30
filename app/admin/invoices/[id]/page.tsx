@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGetOrNotFound } from "@/lib/api.server";
 import {
   addInvoiceInstallment,
   addInvoiceItem,
@@ -21,7 +20,13 @@ import {
   money,
   shortDate,
 } from "@/components/dashboard/ui";
-import type { InstallmentStatus, InvoiceStatus } from "@prisma/client";
+import type {
+  DocumentType,
+  InstallmentStatus,
+  InvoiceStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from "@/types/domain";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
@@ -58,31 +63,64 @@ export default async function InvoiceDetailPage({
 }) {
   const { id } = await params;
 
-  const invoice = await prisma.invoice.findUnique({
-    where: { id },
-    include: {
-      client: { select: { name: true, email: true } },
-      project: { select: { title: true } },
-      sections: {
-        orderBy: { sortOrder: "asc" },
-        include: { items: { orderBy: { sortOrder: "asc" } } },
-      },
-      items: { orderBy: { sortOrder: "asc" } },
-      installments: { orderBy: { sortOrder: "asc" } },
-      payments: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          amount: true,
-          status: true,
-          method: true,
-          createdAt: true,
-        },
-      },
-    },
-  });
+  type InvoiceLineItem = {
+    id: string;
+    sectionId: string | null;
+    label: string | null;
+    description: string;
+    quantity: string | number;
+    unitPrice: string | number;
+    amount: string | number;
+  };
 
-  if (!invoice) notFound();
+  const { invoice } = await serverApiGetOrNotFound<{
+    invoice: {
+      id: string;
+      number: string;
+      docType: DocumentType;
+      status: InvoiceStatus;
+      currency: string;
+      subtotal: string | number;
+      tax: string | number;
+      total: string | number;
+      issueDate: Date;
+      dueDate: Date | null;
+      validUntil: Date | null;
+      title: string | null;
+      subject: string | null;
+      budgetLabel: string | null;
+      scope: string[];
+      terms: string[];
+      notes: string | null;
+      issuerSignerName: string | null;
+      issuerSignerRole: string | null;
+      clientSignerName: string | null;
+      client: { name: string; email: string | null } | null;
+      project: { title: string } | null;
+      sections: {
+        id: string;
+        title: string;
+        subtitle: string | null;
+        items: InvoiceLineItem[];
+      }[];
+      items: InvoiceLineItem[];
+      installments: {
+        id: string;
+        label: string;
+        trigger: string | null;
+        percent: string | number | null;
+        amount: string | number;
+        status: InstallmentStatus;
+      }[];
+      payments: {
+        id: string;
+        amount: string | number;
+        status: PaymentStatus;
+        method: PaymentMethod;
+        createdAt: Date;
+      }[];
+    };
+  }>(`/api/admin/invoices/${encodeURIComponent(id)}`);
 
   const paid = invoice.payments
     .filter((p) => p.status === "CONFIRMED")

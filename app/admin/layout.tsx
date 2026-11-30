@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import Shell, { type NavItem } from "@/components/dashboard/Shell";
 
@@ -56,7 +55,6 @@ const nav: NavItem[] = [
     icon: "user",
     section: "Personal",
     children: [
-      { href: "/dashboard", label: "My work", icon: "spark" },
       { href: "/admin/profile", label: "Profile", icon: "user" },
       { href: "/admin/settings", label: "Settings", icon: "settings" },
     ]
@@ -71,23 +69,15 @@ export default async function AdminLayout({
   const admin = await requireAdmin();
   if (!admin) redirect("/login?callbackUrl=/admin");
 
-  // Read the display fields from the database rather than the session. The
-  // session carries a snapshot taken when the JWT was issued, so editing your
-  // profile would leave the topbar showing the old name and photo until the
-  // token happened to be re-issued. This layout is already dynamic (it reads
-  // cookies), so the query costs one indexed lookup per navigation.
-  const me = await prisma.user.findUnique({
-    where: { id: admin.id },
-    select: { name: true, email: true, title: true, image: true },
-  });
-
   return (
     <Shell
       nav={nav}
-      userName={me?.name ?? me?.email ?? "Admin"}
-      userTitle={me?.title}
-      userImage={me?.image}
+      userName={admin.name ?? admin.email ?? "Admin"}
+      userTitle={admin.title}
+      userImage={admin.image}
       profileHref="/admin/profile"
+      workspace="admin"
+      canSwitchWorkspace
     >
       {children}
     </Shell>

@@ -1,0 +1,208 @@
+.about-page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.about-page::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(42rem 30rem at 88% 5%, rgba(255, 140, 0, 0.1), transparent 70%),
+    radial-gradient(38rem 28rem at 0% 40%, rgba(0, 102, 255, 0.09), transparent 70%);
+  content: "";
+  pointer-events: none;
+}
+
+.about-page > .container-7xl {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.about-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5.5rem);
+  margin-bottom: clamp(3.5rem, 7vw, 6rem);
+}
+
+.about-intro__copy {
+  max-width: 44rem;
+}
+
+.about-intro .section-eyebrow {
+  margin-bottom: 1.15rem;
+}
+
+.about-intro .section-heading {
+  max-width: 12ch;
+  margin-bottom: 1.25rem;
+  color: var(--color-text);
+  font-size: clamp(2.6rem, 5.4vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.about-intro .hero-subtitle {
+  max-width: 38rem;
+  margin-bottom: 0;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: clamp(0.95rem, 1.3vw, 1.1rem);
+  line-height: 1.75;
+}
+
+.about-intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1.6rem;
+}
+
+.about-intro__primary,
+.about-intro__secondary {
+  display: inline-flex;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  font: 700 0.82rem/1.3 var(--font-display, system-ui, sans-serif);
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.about-intro__primary {
+  background: linear-gradient(120deg, #ffb300, #ff8c00 55%, #ff5a1f);
+  color: #171008;
+}
+
+.about-intro__primary:hover {
+  transform: translateY(-2px);
+}
+
+.about-intro__secondary {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.about-intro__secondary:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.about-intro__primary:focus-visible,
+.about-intro__secondary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.about-intro__visual {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.about-intro__visual .hp-brand-video__clip {
+  width: min(100%, 500px);
+  max-height: 22rem;
+  object-fit: contain;
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(19rem, 0.9fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-bottom: clamp(4rem, 8vw, 6rem);
+}
+
+.about-grid > :first-child > .card {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+}
+
+.about-grid .card-primary {
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.about-grid .card-primary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 140, 0, 0.32);
+}
+
+.about-page .team-members-grid {
+  gap: 1.25rem !important;
+}
+
+.about-page .team-members-grid > .card {
+  padding: 1.75rem 1.25rem !important;
+  border-color: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015)) !important;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.about-page .team-members-grid > .card:hover {
+  border-color: rgba(255, 140, 0, 0.36);
+}
+
+@media (max-width: 900px) {
+  .about-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .about-intro__copy {
+    max-width: 46rem;
+  }
+
+  .about-intro__visual {
+    justify-content: flex-start;
+  }
+
+  .about-intro__visual .hp-brand-video__clip {
+    width: min(100%, 460px);
+  }
+
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .about-intro .section-heading {
+    max-width: 11ch;
+    font-size: clamp(2.4rem, 12vw, 3.5rem);
+  }
+
+  .about-intro__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .about-intro__primary,
+  .about-intro__secondary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-intro__primary,
+  .about-intro__secondary,
+  .about-grid .card-primary,
+  .about-page .team-members-grid > .card {
+    transition: none;
+  }
+
+  .about-intro__primary:hover,
+  .about-grid .card-primary:hover,
+  .about-page .team-members-grid > .card:hover {
+    transform: none;
+  }
+}

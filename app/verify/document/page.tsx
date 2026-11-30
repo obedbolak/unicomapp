@@ -8,8 +8,11 @@
 // payment. That is what this page answers.
 
 import Link from "next/link";
-import { headers } from "next/headers";
-import { verifyDocument, type VerifiedDocument } from "@/lib/verification";
+import { serverApiGet } from "@/lib/api.server";
+import {
+  type VerificationResult,
+  type VerifiedDocument,
+} from "@/lib/verification";
 import VerifyDocumentForm from "./VerifyDocumentForm";
 
 export const dynamic = "force-dynamic";
@@ -29,16 +32,6 @@ function longDate(iso: string) {
   });
 }
 
-/** The client's IP as the edge saw it, for the audit trail. */
-async function requestMeta() {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  return {
-    ip: forwarded ? forwarded.split(",")[0].trim() : h.get("x-real-ip"),
-    userAgent: h.get("user-agent"),
-  };
-}
-
 export default async function VerifyDocumentPage({
   searchParams,
 }: {
@@ -48,7 +41,11 @@ export default async function VerifyDocumentPage({
   const attempted = !!no && !!code;
 
   const result = attempted
-    ? await verifyDocument(no, code, await requestMeta())
+    ? (
+        await serverApiGet<{ result: VerificationResult | null }>(
+          `/api/verify/document?${new URLSearchParams({ no, code }).toString()}`,
+        )
+      ).result
     : null;
 
   return (

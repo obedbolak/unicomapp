@@ -6,8 +6,9 @@
 // admin sets it from the Team page. The server action enforces this too; the
 // disabled input here is only the visible half of the rule.
 
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { describeAction } from "@/lib/activity";
+import type { Department, UserRole } from "@/types/domain";
 import {
   changePassword,
   signOutEverywhere,
@@ -15,6 +16,7 @@ import {
 } from "@/app/admin/settings-actions";
 import { Card, Table, shortDate } from "./ui";
 import AvatarField from "./AvatarField";
+import PasswordInput from "./PasswordInput";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 function formatMeta(meta: unknown): string {
@@ -31,29 +33,27 @@ export default async function ProfilePanels({
   userId: string;
   canEditTitle: boolean;
 }) {
-  const [user, recentAuth] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        image: true,
-        title: true,
-        phone: true,
-        bio: true,
-        role: true,
-        department: true,
-        joinedAt: true,
-        sessionsValidFrom: true,
-      },
-    }),
-    prisma.activityLog.findMany({
-      where: { userId, entity: "Auth" },
-      orderBy: { createdAt: "desc" },
-      take: 15,
-    }),
-  ]);
+  const { user, recentAuth } = await serverApiGet<{
+    user: {
+      id: string;
+      name: string | null;
+      email: string;
+      image: string | null;
+      title: string | null;
+      phone: string | null;
+      bio: string | null;
+      role: UserRole[];
+      department: Department | null;
+      joinedAt: Date;
+      sessionsValidFrom: Date | null;
+    } | null;
+    recentAuth: {
+      id: string;
+      action: string;
+      meta: unknown;
+      createdAt: Date;
+    }[];
+  }>(`/api/dashboard/profile?userId=${encodeURIComponent(userId)}`);
 
   if (!user) return null;
 
@@ -176,8 +176,7 @@ export default async function ProfilePanels({
           <form action={changePassword}>
             <label style={{ display: "block" }}>
               <span className="dash-field-label">Current password</span>
-              <input
-                type="password"
+              <PasswordInput
                 name="currentPassword"
                 required
                 autoComplete="current-password"
@@ -187,8 +186,7 @@ export default async function ProfilePanels({
 
             <label style={{ display: "block", marginTop: "0.7rem" }}>
               <span className="dash-field-label">New password</span>
-              <input
-                type="password"
+              <PasswordInput
                 name="newPassword"
                 required
                 minLength={8}
@@ -199,8 +197,7 @@ export default async function ProfilePanels({
 
             <label style={{ display: "block", marginTop: "0.7rem" }}>
               <span className="dash-field-label">Confirm new password</span>
-              <input
-                type="password"
+              <PasswordInput
                 name="confirmPassword"
                 required
                 minLength={8}

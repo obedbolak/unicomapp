@@ -1,14 +1,7 @@
-import {
-  clientIp,
-  findCertificate,
-  formatDate,
-  tooManyLookups,
-} from "@/lib/certificates";
-import type { Certificate } from "@/lib/certificates";
+import { formatDate, type Certificate } from "@/lib/certificates";
 import type { Metadata } from "next";
-import { getSettings } from "@/lib/settings";
+import { serverApiGet } from "@/lib/api.server";
 import { certificateVerifyLink } from "@/lib/qr";
-import { headers } from "next/headers";
 
 // Always hit the database — a certificate can be revoked at any time.
 export const dynamic = "force-dynamic";
@@ -31,15 +24,11 @@ export default async function VerifyResultPage({
   params: Promise<{ certNo: string }>;
 }) {
   const { certNo } = await params;
-  const h = await headers();
-  const ip = clientIp(h);
-  const limited = await tooManyLookups(ip);
-  const cert = limited
-    ? null
-    : await findCertificate(decodeURIComponent(certNo), {
-        ip,
-        userAgent: h.get("user-agent"),
-      });
+  const { limited, cert, companyWebsite } = await serverApiGet<{
+    limited: boolean;
+    cert: Certificate | null;
+    companyWebsite: string | null;
+  }>(`/api/verify/certificate/${encodeURIComponent(certNo)}`);
 
   return (
     <main
@@ -59,7 +48,7 @@ export default async function VerifyResultPage({
             linkedIn={linkedInUrl(
               cert,
               certificateVerifyLink(
-                (await getSettings()).companyWebsite,
+                companyWebsite ?? "unicomteam.com",
                 cert.certNo,
               ),
             )}

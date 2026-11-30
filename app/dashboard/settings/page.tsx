@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireUser } from "@/lib/auth";
 import { updateNotificationPrefs } from "@/app/admin/settings-actions";
 import { Card, PageHeader } from "@/components/dashboard/ui";
@@ -12,10 +12,9 @@ export default async function StaffSettingsPage() {
   const user = await requireUser();
   if (!user) redirect("/login?callbackUrl=/dashboard/settings");
 
-  const me = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { notifyOnLead: true, notifyOnPayment: true },
-  });
+  const { me } = await serverApiGet<{
+    me: { notifyOnLead: boolean; notifyOnPayment: boolean } | null;
+  }>("/api/dashboard/settings");
 
   const isAdmin = user.role?.includes("ADMIN") ?? false;
 

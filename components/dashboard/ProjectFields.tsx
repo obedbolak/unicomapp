@@ -6,7 +6,7 @@
 // Not a <form> itself: the caller wraps it in one and supplies the action, so
 // the same fields serve createProject and updateProject.
 
-import type { ProjectCategory, ProjectStatus } from "@prisma/client";
+import type { ProjectCategory, ProjectStatus } from "@/types/domain";
 
 export const PROJECT_CATEGORIES: ProjectCategory[] = [
   "SOFTWARE_DEVELOPMENT",

@@ -26,9 +26,8 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
-          MONGODB_URI: ${{ secrets.MONGODB_URI }}
-          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
-          NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+          # Required: next.config.ts bakes the /api/* rewrite to this URL at build time.
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
       
       - name: Create deployment package
         run: |

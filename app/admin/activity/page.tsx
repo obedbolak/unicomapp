@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { describeAction } from "@/lib/activity";
 import { Card, PageHeader, Table } from "@/components/dashboard/ui";
 
@@ -33,19 +33,22 @@ export default async function ActivityPage({
   const { page, entity } = await searchParams;
   const current = Math.max(1, Number(page) || 1);
 
-  const where = entity ? { entity } : undefined;
+  const qs = new URLSearchParams({ page: String(current) });
+  if (entity) qs.set("entity", entity);
 
-  const [logs, total, entities] = await Promise.all([
-    prisma.activityLog.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (current - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      include: { user: { select: { name: true, email: true } } },
-    }),
-    prisma.activityLog.count({ where }),
-    prisma.activityLog.groupBy({ by: ["entity"], _count: { _all: true } }),
-  ]);
+  const { logs, total, entities } = await serverApiGet<{
+    logs: {
+      id: string;
+      action: string;
+      entity: string;
+      entityId: string | null;
+      meta: unknown;
+      createdAt: Date;
+      user: { name: string | null; email: string } | null;
+    }[];
+    total: number;
+    entities: { entity: string; _count: { _all: number } }[];
+  }>(`/api/admin/activity?${qs.toString()}`);
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 

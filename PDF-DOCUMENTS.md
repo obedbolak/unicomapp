@@ -123,11 +123,13 @@ New settings keys (all defaulted, so nothing needs configuring first):
 
 ```
 lib/documents.ts               types + formatting, no database
-lib/documents.server.ts        loads one document and shapes it
+unicomteam-server/src/lib/documents.server.ts
+                                loads one document and shapes it
 components/pdf/theme.ts        colours, column widths, styles
 components/pdf/fonts.ts        Carlito registration (falls back to Helvetica)
 components/pdf/BusinessDocument.tsx   the document itself
-app/api/invoices/[id]/pdf/route.ts    admin-only download
+unicomteam-server/src/api/invoices/[id]/pdf/route.ts
+                                admin-only download (proxied at /api/invoices/...)
 lib/verification.ts            code minting, lookup, throttle
 app/verify/document/           the public verification page
 public/fonts/                  Carlito, OFL 1.1 — see its README

@@ -1,38 +1,42 @@
 // proxy.ts
 // (Next.js 16 renamed the `middleware` file convention to `proxy`.)
 // Gates the dashboards. /admin needs the ADMIN role; /dashboard needs any signed-in staff.
-//
-// NOTE: we deliberately do NOT use next-auth v4's `withAuth` helper here — it
-// assumes the old `middleware.ts` convention and swallows failures into a
-// generic `?error=Configuration` redirect. Calling getToken() directly is the
-// same work, with errors we can actually see.
-import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
 
-const isProduction = process.env.NODE_ENV === "production";
+function apiBase() {
+  const base =
+    process.env.API_BASE_URL ??
+    (process.env.NODE_ENV === "production" ? "" : "http://localhost:3003");
+  if (!base) throw new Error("API_BASE_URL must be set in production");
+  return base.replace(/\/$/, "");
+}
 
 export default async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-
-  const token = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-    cookieName: isProduction
-      ? "__Secure-next-auth.session-token"
-      : "next-auth.session-token",
-    secureCookie: isProduction,
+  const response = await fetch(`${apiBase()}/api/auth/me`, {
+    headers: { cookie: req.headers.get("cookie") ?? "" },
+    cache: "no-store",
   });
 
-  // Not signed in → send to login, remembering where they were headed.
-  if (!token) {
+  if (response.status === 401) {
+    const signInUrl = new URL("/login", req.url);
+    signInUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
+    return NextResponse.redirect(signInUrl);
+  }
+  if (!response.ok) {
+    throw new Error(`API session lookup failed (${response.status})`);
+  }
+
+  const { user } = (await response.json()) as {
+    user: { role: string[] } | null;
+  };
+  if (!user) {
     const signInUrl = new URL("/login", req.url);
     signInUrl.searchParams.set("callbackUrl", `${pathname}${search}`);
     return NextResponse.redirect(signInUrl);
   }
 
-  const roles = (token.role as string[] | undefined) ?? [];
-
-  if (pathname.startsWith("/admin") && !roles.includes("ADMIN")) {
+  if (pathname.startsWith("/admin") && !user.role.includes("ADMIN")) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 

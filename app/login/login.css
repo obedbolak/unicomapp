@@ -1,0 +1,291 @@
+.staff-login {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(420px, 0.92fr);
+  color: #fff;
+  background: transparent;
+}
+
+.staff-login__visual {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  background: transparent;
+}
+
+.staff-login__image {
+  object-fit: cover;
+  object-position: center 32%;
+  opacity: 0.5;
+}
+
+.staff-login__visual-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 18, 0.14), transparent 34%),
+    linear-gradient(0deg, rgba(4, 8, 18, 0.38), rgba(4, 8, 18, 0.025) 72%),
+    linear-gradient(90deg, rgba(4, 8, 18, 0.08), transparent 70%);
+}
+
+.staff-login__visual-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(2rem, 5vw, 4.5rem);
+}
+
+.staff-login__brand {
+  display: inline-flex;
+  width: fit-content;
+}
+
+.staff-login__brand img,
+.staff-login__mobile-brand img {
+  display: block;
+  width: 172px;
+  height: auto;
+}
+
+.staff-login__story {
+  max-width: 560px;
+  margin-bottom: clamp(1rem, 5vh, 4rem);
+}
+
+.staff-login__eyebrow,
+.staff-login__step {
+  color: #ffc078;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.staff-login__story h1 {
+  margin: 1rem 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 5vw, 5.4rem);
+  font-weight: 700;
+  letter-spacing: -0.065em;
+  line-height: 1.02;
+}
+
+.staff-login__story p {
+  max-width: 390px;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.staff-login__visual-footer {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.8rem;
+}
+
+.staff-login__panel {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 6rem);
+  background: rgba(5, 10, 23, 0.08);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.staff-login__form-wrap {
+  width: min(100%, 430px);
+  margin: auto;
+}
+
+.staff-login__mobile-brand {
+  display: none;
+}
+
+.staff-login__form-wrap h2 {
+  margin: 0.8rem 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+}
+
+.staff-login__intro {
+  margin: 0 0 2rem;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.staff-login__form {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.staff-login__field {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.staff-login__field > span {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.staff-login__field .dash-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.staff-login__field .dash-password-wrap > .dash-input {
+  padding-right: 3rem;
+}
+
+.staff-login__field .dash-input::placeholder {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.staff-login__field .dash-input:focus {
+  border-color: rgba(255, 153, 43, 0.78);
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.12);
+  outline: none;
+}
+
+.staff-login__field small {
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.staff-login__field .staff-login__code {
+  max-width: 100%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.55em;
+  text-align: center;
+}
+
+.staff-login__submit {
+  min-height: 52px;
+  margin-top: 0.45rem;
+  border: 0;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.staff-login__submit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.staff-login__error {
+  margin: 0;
+  color: #ff9a91;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.staff-login__back {
+  display: block;
+  margin: 1rem auto 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.staff-login__back:hover,
+.staff-login__support a:hover,
+.staff-login__footer a:hover {
+  color: #ffc078;
+}
+
+.staff-login__support {
+  margin: 1.75rem 0 0;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.staff-login__support a,
+.staff-login__footer a {
+  color: rgba(255, 255, 255, 0.82);
+  text-decoration: none;
+}
+
+.staff-login__footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: rgba(255, 255, 255, 0.36);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 900px) {
+  .staff-login {
+    grid-template-columns: minmax(0, 0.9fr) minmax(360px, 1.1fr);
+  }
+
+  .staff-login__panel {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .staff-login {
+    display: block;
+  }
+
+  .staff-login__visual {
+    display: none;
+  }
+
+  .staff-login__panel {
+    min-height: 100svh;
+    padding: 2rem 1.4rem 1.25rem;
+    background: rgba(5, 10, 23, 0.035);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .staff-login__mobile-brand {
+    display: inline-flex;
+    margin-bottom: 2rem;
+  }
+
+  .staff-login__mobile-brand img {
+    width: 145px;
+  }
+
+  .staff-login__form-wrap h2 {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .staff-login__panel {
+    min-height: 100svh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-login__field .dash-input {
+    transition: none;
+  }
+}

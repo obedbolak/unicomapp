@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { updateMessageStatus } from "../inbox-actions";
 import {
   Badge,
@@ -11,7 +11,7 @@ import {
   shortDate,
 } from "@/components/dashboard/ui";
 import { IconUsers, IconBell, IconAward } from "@/components/dashboard/icons";
-import type { LeadStatus } from "@prisma/client";
+import type { LeadStatus } from "@/types/domain";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
@@ -28,19 +28,22 @@ export default async function MessagesPage({
     ? (status as LeadStatus)
     : undefined;
 
-  const [messages, counts, unhandled] = await Promise.all([
-    prisma.contactMessage.findMany({
-      where: active ? { status: active } : undefined,
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: { handledBy: { select: { name: true } } },
-    }),
-    prisma.contactMessage.groupBy({
-      by: ["status"],
-      _count: { _all: true },
-    }),
-    prisma.contactMessage.count({ where: { status: "NEW" } }),
-  ]);
+  const { messages, counts, unhandled } = await serverApiGet<{
+    messages: {
+      id: string;
+      name: string;
+      email: string;
+      phone: string | null;
+      subject: string | null;
+      service: string | null;
+      message: string;
+      status: LeadStatus;
+      createdAt: Date;
+      handledBy: { name: string | null } | null;
+    }[];
+    counts: { status: LeadStatus; _count: { _all: number } }[];
+    unhandled: number;
+  }>(`/api/admin/messages${active ? `?status=${encodeURIComponent(active)}` : ""}`);
 
   const countFor = (s: LeadStatus) =>
     counts.find((c) => c.status === s)?._count._all ?? 0;

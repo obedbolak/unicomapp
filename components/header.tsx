@@ -46,7 +46,7 @@ const navLinks: { label: string; page: Page }[] = [
   { label: "About Us", page: "about" },
   { label: "Services", page: "services" },
   { label: "Our Projects", page: "projects" },
-  { label: "Trainings", page: "trainings" },
+  { label: "Courses", page: "trainings" },
   { label: "Contact", page: "contact" },
 ];
 

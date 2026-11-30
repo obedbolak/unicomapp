@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireAdmin } from "@/lib/auth";
 import { AreaChart, BarChart, Meter } from "@/components/dashboard/Charts";
 import {
@@ -61,13 +61,9 @@ function bucketKey(d: Date) {
 
 export default async function AdminOverview() {
   const admin = await requireAdmin();
-  const now = new Date();
-  const months = last12Months(now);
-  const windowStart = months[0].start;
-  const thisMonthStart = months[11].start;
-  const lastMonthStart = months[10].start;
 
-  const [
+  const {
+    now,
     enrollmentRows,
     paymentRows,
     pendingAgg,
@@ -80,55 +76,32 @@ export default async function AdminOverview() {
     byProgram,
     recent,
     confirmedAll,
-  ] = await Promise.all([
-    prisma.enrollment.findMany({
-      where: { createdAt: { gte: windowStart } },
-      select: { createdAt: true },
-    }),
-    prisma.payment.findMany({
-      where: { status: "CONFIRMED", confirmedAt: { gte: windowStart } },
-      select: { amount: true, confirmedAt: true },
-    }),
-    prisma.payment.aggregate({
-      where: { status: "PENDING" },
-      _sum: { amount: true },
-      _count: true,
-    }),
-    prisma.project.count({
-      where: { status: { in: ["PLANNING", "IN_PROGRESS", "REVIEW"] } },
-    }),
-    prisma.project.count(),
-    prisma.certificate.count({ where: { status: "VALID" } }),
-    prisma.certificateVerification.count({
-      where: { createdAt: { gte: thisMonthStart } },
-    }),
-    prisma.enrollment.count({ where: { emailSent: false } }),
-    prisma.enrollment.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.enrollment.groupBy({
-      by: ["courseName"],
-      _count: { _all: true },
-      orderBy: { _count: { courseName: "desc" } },
-      take: 5,
-    }),
-    prisma.enrollment.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 7,
-      select: {
-        id: true,
-        reference: true,
-        fullName: true,
-        courseName: true,
-        type: true,
-        status: true,
-        createdAt: true,
-        emailSent: true,
-      },
-    }),
-    prisma.payment.aggregate({
-      where: { status: "CONFIRMED" },
-      _sum: { amount: true },
-    }),
-  ]);
+  } = await serverApiGet<{
+    now: Date;
+    enrollmentRows: { createdAt: Date }[];
+    paymentRows: { amount: string | number; confirmedAt: Date | null }[];
+    pendingAgg: { _sum: { amount: string | number | null }; _count: number };
+    activeProjects: number;
+    totalProjects: number;
+    validCerts: number;
+    checksThisMonth: number;
+    unsentEmails: number;
+    byStatus: { status: string; _count: { _all: number } }[];
+    byProgram: { courseName: string; _count: { _all: number } }[];
+    recent: {
+      id: string;
+      reference: string;
+      fullName: string;
+      courseName: string;
+      type: string;
+      status: string;
+      createdAt: Date;
+      emailSent: boolean;
+    }[];
+    confirmedAll: { _sum: { amount: string | number | null } };
+  }>("/api/admin/overview");
+
+  const months = last12Months(now);
 
   /* ── Series ──────────────────────────────────────────────────────────── */
 

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireAdmin } from "@/lib/auth";
 import { PageHeader } from "@/components/dashboard/ui";
 import MediaClientPage from "./media-client";
@@ -10,19 +10,16 @@ export default async function AdminMediaPage() {
   const admin = await requireAdmin();
   if (!admin) redirect("/login?callbackUrl=/admin/media");
 
-  // Only fetch confirmed media items
-  const media = await prisma.upload.findMany({
-    where: { category: "media", confirmed: true },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      filename: true,
-      url: true,
-      size: true,
-      contentType: true,
-      createdAt: true,
-    },
-  });
+  const { media } = await serverApiGet<{
+    media: {
+      id: string;
+      filename: string;
+      url: string | null;
+      size: number;
+      contentType: string;
+      createdAt: Date;
+    }[];
+  }>("/api/admin/media");
 
   return (
     <>

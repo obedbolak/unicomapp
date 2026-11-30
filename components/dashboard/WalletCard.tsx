@@ -1,28 +1,34 @@
 // components/dashboard/WalletCard.tsx
 // Staff-facing wallet: balance, ledger, payout requests.
 
-import { prisma } from "@/lib/prisma";
-import { getWallet } from "@/lib/wallet";
+import { serverApiGet } from "@/lib/api.server";
+import type { PayoutStatus, Wallet } from "@/types/domain";
 import { cancelPayoutRequest, requestPayout } from "@/app/admin/wallet-actions";
 import { Badge, Card, StatGrid, StatTile, Table, money, shortDate } from "./ui";
 import { IconWallet, IconTrend, IconCheck } from "./icons";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export default async function WalletCard({ userId }: { userId: string }) {
-  const [wallet, earnings, payouts] = await Promise.all([
-    getWallet(userId),
-    prisma.earning.findMany({
-      where: { userId, status: "CREDITED" },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-      include: { project: { select: { title: true } } },
-    }),
-    prisma.payoutRequest.findMany({
-      where: { userId },
-      orderBy: { requestedAt: "desc" },
-      take: 20,
-    }),
-  ]);
+  const { wallet, earnings, payouts } = await serverApiGet<{
+    wallet: Wallet;
+    earnings: {
+      id: string;
+      createdAt: Date;
+      source: string;
+      note: string | null;
+      sharePct: string | number | null;
+      amount: string | number;
+      currency: string;
+      project: { title: string } | null;
+    }[];
+    payouts: {
+      id: string;
+      requestedAt: Date;
+      amount: string | number;
+      currency: string;
+      status: PayoutStatus;
+    }[];
+  }>(`/api/dashboard/wallet?userId=${encodeURIComponent(userId)}`);
 
   return (
     <>

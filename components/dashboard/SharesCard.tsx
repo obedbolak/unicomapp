@@ -5,27 +5,24 @@
 // before any shares are allocated, and a partner whose grants net to zero is
 // still a partner. Non-partners never see this section at all.
 
-import { prisma } from "@/lib/prisma";
-import { getHolding } from "@/lib/shares";
+import { serverApiGet } from "@/lib/api.server";
+import type { Holding } from "@/types/domain";
 import { Card, Table, money, shortDate } from "./ui";
 
 export default async function SharesCard({ userId }: { userId: string }) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { role: true },
-  });
+  const { isPartner, holding, grants } = await serverApiGet<{
+    isPartner: boolean;
+    holding: Holding | null;
+    grants: {
+      id: string;
+      createdAt: Date;
+      shares: number;
+      note: string | null;
+      grantedBy: { name: string | null } | null;
+    }[];
+  }>(`/api/dashboard/shares?userId=${encodeURIComponent(userId)}`);
 
-  if (!user?.role.includes("PARTNER")) return null;
-
-  // One call, then one query. getHolding already returns the issued total and
-  // the currency, so asking for them separately was three redundant reads.
-  const holding = await getHolding(userId);
-  const grants = await prisma.shareGrant.findMany({
-    where: { userId },
-    orderBy: { createdAt: "desc" },
-    take: 20,
-    include: { grantedBy: { select: { name: true } } },
-  });
+  if (!isPartner || !holding) return null;
 
   const { issued, currency } = holding;
 

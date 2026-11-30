@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { getSettings } from "@/lib/settings";
+import { serverApiGet } from "@/lib/api.server";
 import { createInvoice, updateInvoiceStatus } from "../invoice-actions";
 import {
   Badge,
@@ -14,7 +13,7 @@ import {
   shortDate,
 } from "@/components/dashboard/ui";
 import { IconWallet, IconTrend, IconBriefcase } from "@/components/dashboard/icons";
-import type { InvoiceStatus } from "@prisma/client";
+import type { DocumentType, InvoiceStatus, Settings } from "@/types/domain";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
@@ -29,38 +28,27 @@ const STATUSES: InvoiceStatus[] = [
 ];
 
 export default async function InvoicesPage() {
-  const [invoices, clients, projects, settings, paidAgg, openAgg] =
-    await Promise.all([
-      prisma.invoice.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 200,
-        include: {
-          client: { select: { name: true } },
-          project: { select: { title: true } },
-          _count: { select: { items: true } },
-        },
-      }),
-      prisma.client.findMany({
-        orderBy: { name: "asc" },
-        select: { id: true, name: true },
-        take: 200,
-      }),
-      prisma.project.findMany({
-        orderBy: { title: "asc" },
-        select: { id: true, title: true },
-        take: 200,
-      }),
-      getSettings(),
-      prisma.invoice.aggregate({
-        where: { status: "PAID" },
-        _sum: { total: true },
-      }),
-      prisma.invoice.aggregate({
-        where: { status: { in: ["SENT", "PARTIAL", "OVERDUE"] } },
-        _sum: { total: true },
-        _count: true,
-      }),
-    ]);
+  const { invoices, clients, projects, settings, paidAgg, openAgg } =
+    await serverApiGet<{
+      invoices: {
+        id: string;
+        number: string;
+        docType: DocumentType;
+        status: InvoiceStatus;
+        currency: string;
+        total: string | number;
+        issueDate: Date;
+        dueDate: Date | null;
+        client: { name: string } | null;
+        project: { title: string } | null;
+        _count: { items: number };
+      }[];
+      clients: { id: string; name: string }[];
+      projects: { id: string; title: string }[];
+      settings: Settings;
+      paidAgg: { _sum: { total: string | number | null } };
+      openAgg: { _sum: { total: string | number | null }; _count: number };
+    }>("/api/admin/invoices");
 
   return (
     <>

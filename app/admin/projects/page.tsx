@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import {
   createProject,
   toggleProjectPublished,
@@ -20,7 +20,10 @@ import {
   IconExternal,
   IconTeam,
 } from "@/components/dashboard/icons";
-import ProjectManage from "@/components/dashboard/ProjectManage";
+import ProjectManage, {
+  type ManagedProject,
+} from "@/components/dashboard/ProjectManage";
+import type { StaffMemberOption } from "@/components/dashboard/ProjectTeam";
 import StatusSelect from "@/components/dashboard/StatusSelect";
 import ProjectFields, {
   PROJECT_STATUSES,
@@ -54,31 +57,15 @@ const SECTIONS: {
 ];
 
 export default async function ProjectsPage() {
-  const [projects, clientRows, leadRows, clients, active, delivered] =
-    await Promise.all([
-      prisma.project.findMany({
-        orderBy: [{ sortOrder: "asc" }, { dueDate: "asc" }, { title: "asc" }],
-        include: {
-          client: { select: { name: true } },
-          lead: { select: { name: true } },
-          _count: { select: { tasks: true, milestones: true } },
-        },
-      }),
-      prisma.client.findMany({
-        orderBy: { name: "asc" },
-        select: { id: true, name: true },
-      }),
-      prisma.user.findMany({
-        where: { active: true },
-        orderBy: { name: "asc" },
-        select: { id: true, name: true, email: true },
-      }),
-      prisma.client.count(),
-      prisma.project.count({
-        where: { status: { in: ["PLANNING", "IN_PROGRESS", "REVIEW"] } },
-      }),
-      prisma.project.count({ where: { status: "DELIVERED" } }),
-    ]);
+  const { projects, clientRows, leadRows, clients, active, delivered } =
+    await serverApiGet<{
+      projects: ManagedProject[];
+      clientRows: { id: string; name: string }[];
+      leadRows: StaffMemberOption[];
+      clients: number;
+      active: number;
+      delivered: number;
+    }>("/api/admin/projects");
 
   const published = projects.filter((p) => p.published).length;
 
@@ -233,7 +220,8 @@ export default async function ProjectsPage() {
                           Manage — {p.title}
                         </summary>
                         <ProjectManage
-                          projectId={p.id}
+                          project={p}
+                          staff={leadRows}
                           clients={clientOptions}
                           leads={leadOptions}
                         />

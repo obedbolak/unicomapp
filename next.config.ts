@@ -1,4 +1,3 @@
-import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -9,10 +8,23 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
 
-  // @react-pdf/renderer ships native-ish font and image code and reads the
-  // Carlito faces off disk at render time. Bundling it breaks both, so it is
-  // required from node_modules at runtime instead.
-  serverExternalPackages: ["@react-pdf/renderer"],
+  async rewrites() {
+    const apiBase =
+      process.env.API_BASE_URL ??
+      (process.env.NODE_ENV === "production" ? "" : "http://localhost:3003");
+    if (!apiBase) {
+      throw new Error("API_BASE_URL must be set in production");
+    }
+
+    return {
+      beforeFiles: [
+        {
+          source: "/api/:path*",
+          destination: `${apiBase.replace(/\/$/, "")}/api/:path*`,
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;

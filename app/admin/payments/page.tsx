@@ -1,5 +1,10 @@
-import { prisma } from "@/lib/prisma";
-import { getSettings } from "@/lib/settings";
+import { serverApiGet } from "@/lib/api.server";
+import type {
+  PaymentKind,
+  PaymentMethod,
+  PaymentStatus,
+  Settings,
+} from "@/types/domain";
 import { recordPayment, updatePaymentStatus } from "../actions";
 import {
   Badge,
@@ -22,49 +27,46 @@ import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
 
 export default async function PaymentsPage() {
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
-  startOfMonth.setHours(0, 0, 0, 0);
-
-  const [
+  const {
     payments,
     pending,
     collectedMonth,
     collectedAll,
     openEnrollments,
     settings,
-  ] = await Promise.all([
-    prisma.payment.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 200,
-      include: {
-        enrollment: {
-          select: { reference: true, fullName: true, courseName: true },
-        },
-        invoice: { select: { number: true } },
-        confirmedBy: { select: { name: true } },
-      },
-    }),
-    prisma.payment.aggregate({
-      where: { status: "PENDING" },
-      _sum: { amount: true },
-      _count: true,
-    }),
-    prisma.payment.aggregate({
-      where: { status: "CONFIRMED", confirmedAt: { gte: startOfMonth } },
-      _sum: { amount: true },
-    }),
-    prisma.payment.aggregate({
-      where: { status: "CONFIRMED" },
-      _sum: { amount: true },
-    }),
-    prisma.enrollment.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: { id: true, reference: true, fullName: true, courseName: true },
-    }),
-    getSettings(),
-  ]);
+  } = await serverApiGet<{
+    payments: {
+      id: string;
+      amount: string | number;
+      currency: string;
+      method: PaymentMethod;
+      status: PaymentStatus;
+      kind: PaymentKind;
+      payerName: string | null;
+      payerPhone: string | null;
+      providerRef: string | null;
+      note: string | null;
+      paidAt: Date | null;
+      createdAt: Date;
+      enrollment: {
+        reference: string;
+        fullName: string;
+        courseName: string;
+      } | null;
+      invoice: { number: string } | null;
+      confirmedBy: { name: string | null } | null;
+    }[];
+    pending: { _sum: { amount: string | number | null }; _count: number };
+    collectedMonth: { _sum: { amount: string | number | null } };
+    collectedAll: { _sum: { amount: string | number | null } };
+    openEnrollments: {
+      id: string;
+      reference: string;
+      fullName: string;
+      courseName: string;
+    }[];
+    settings: Settings;
+  }>("/api/admin/payments");
 
   return (
     <>

@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireUser } from "@/lib/auth";
 import {
   Badge,
@@ -23,37 +22,20 @@ export default async function ProjectsPage() {
   const user = await requireUser();
   if (!user) redirect("/login?callbackUrl=/dashboard/projects");
 
-  const projects = await prisma.project.findMany({
-    where: {
-      OR: [
-        { leadId: user.id },
-        { assignments: { some: { userId: user.id } } },
-      ],
-      status: { notIn: ["CANCELLED"] },
-    },
-    orderBy: { updatedAt: "desc" },
-    include: {
-      client: { select: { name: true } },
-      lead: { select: { name: true } },
-      assignments: {
-        include: { user: { select: { id: true, name: true, image: true } } },
-      },
-      milestones: {
-        where: { completedAt: null },
-        orderBy: { dueDate: "asc" },
-        take: 1,
-      },
-      _count: { select: { tasks: true } },
-    },
-  });
-
-  const totalTasks = await prisma.task.count({
-    where: { assigneeId: user.id },
-  });
-
-  const completedTasks = await prisma.task.count({
-    where: { assigneeId: user.id, status: "DONE" },
-  });
+  const { projects, totalTasks, completedTasks } = await serverApiGet<{
+    projects: {
+      id: string;
+      title: string;
+      status: string;
+      updatedAt: string;
+      client: { name: string } | null;
+      lead: { name: string | null } | null;
+      milestones: { title: string; dueDate: string | null }[];
+      _count: { tasks: number };
+    }[];
+    totalTasks: number;
+    completedTasks: number;
+  }>("/api/dashboard/projects");
   
   const openTasksCount = totalTasks - completedTasks;
   const activeProjectsCount = projects.filter((p) => p.status === "IN_PROGRESS").length;

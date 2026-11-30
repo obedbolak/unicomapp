@@ -3,8 +3,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Spinner } from "@/components/ui/SubmitButton";
 import "./dashboard.css";
@@ -147,6 +146,8 @@ export default function Shell({
   userTitle,
   userImage,
   profileHref = "/admin/profile",
+  workspace,
+  canSwitchWorkspace = false,
   title,
   children,
 }: {
@@ -156,10 +157,13 @@ export default function Shell({
   userImage?: string | null;
   /** Where the avatar links to. */
   profileHref?: string;
+  workspace: "admin" | "staff";
+  canSwitchWorkspace?: boolean;
   title?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   // Figure out which accordion should be open on initial load
@@ -206,6 +210,26 @@ export default function Shell({
         </Link>
 
         <div className="dash-rule" />
+
+        {canSwitchWorkspace && (
+          <label className="dash-workspace">
+            <span className="dash-workspace-label">Workspace</span>
+            <select
+              className="dash-select dash-workspace-select"
+              value={workspace}
+              aria-label="Switch workspace"
+              onChange={(event) => {
+                router.push(
+                  event.target.value === "admin" ? "/admin" : "/dashboard",
+                );
+                setOpen(false);
+              }}
+            >
+              <option value="staff">My workspace</option>
+              <option value="admin">Admin workspace</option>
+            </select>
+          </label>
+        )}
 
         <nav className="dash-nav">
           {nav.map((item) => {
@@ -320,7 +344,18 @@ export default function Shell({
               className="dash-iconbtn"
               onClick={() => {
                 setSigningOut(true);
-                signOut({ callbackUrl: "/login" }).catch(() => setSigningOut(false));
+                fetch("/api/auth/logout", { method: "POST" })
+                  .then((response) => {
+                    if (!response.ok) {
+                      throw new Error(`Sign-out failed (${response.status})`);
+                    }
+                    router.push("/login");
+                    router.refresh();
+                  })
+                  .catch((error: unknown) => {
+                    console.error("[auth] sign-out failed:", error);
+                    setSigningOut(false);
+                  });
               }}
               disabled={signingOut}
               aria-busy={signingOut || undefined}

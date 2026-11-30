@@ -7,14 +7,74 @@
 // nothing. The same facts in every state would make the interesting ones hard
 // to spot.
 
-import { prisma } from "@/lib/prisma";
 import { createTask, deleteProject, updateProject } from "@/app/admin/actions";
-import ProjectTeam from "./ProjectTeam";
+import type {
+  Priority,
+  ProjectCategory,
+  ProjectStatus,
+  TaskStatus,
+} from "@/types/domain";
+import ProjectTeam, {
+  type ProjectAssignmentItem,
+  type StaffMemberOption,
+} from "./ProjectTeam";
 import ProjectFields, { humanise } from "./ProjectFields";
 import { Badge, money, shortDate } from "./ui";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 type Option = { id: string; label: string };
+
+export type ManagedProject = {
+  id: string;
+  title: string;
+  slug: string;
+  category: ProjectCategory;
+  status: ProjectStatus;
+  description: string;
+  longDescription: string | null;
+  tags: string[];
+  liveUrl: string | null;
+  repoUrl: string | null;
+  coverImage: string | null;
+  clientId: string | null;
+  leadId: string | null;
+  budget: string | number | null;
+  currency: string;
+  startDate: Date | null;
+  dueDate: Date | null;
+  deliveredAt: Date | null;
+  updatedAt: Date;
+  published: boolean;
+  featured: boolean;
+  sortOrder: number;
+  doneTasks: number;
+  paidOut: number;
+  client: { name: string; email: string | null; phone: string | null } | null;
+  lead: { name: string | null; email: string } | null;
+  milestones: {
+    id: string;
+    title: string;
+    dueDate: Date | null;
+    completedAt: Date | null;
+  }[];
+  tasks: {
+    id: string;
+    title: string;
+    status: TaskStatus;
+    priority: Priority;
+    dueDate: Date | null;
+    assignee: { id: string; name: string | null; email: string } | null;
+  }[];
+  assignments: ProjectAssignmentItem[];
+  _count: {
+    tasks: number;
+    milestones: number;
+    invoices: number;
+    timeEntries: number;
+    assignments: number;
+    earnings: number;
+  };
+};
 
 const DAY = 1000 * 60 * 60 * 24;
 
@@ -42,44 +102,17 @@ function Detail({
   );
 }
 
-export default async function ProjectManage({
-  projectId,
+export default function ProjectManage({
+  project,
+  staff,
   clients,
   leads,
 }: {
-  projectId: string;
+  project: ManagedProject;
+  staff: StaffMemberOption[];
   clients: Option[];
   leads: Option[];
 }) {
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-    include: {
-      client: { select: { name: true, email: true, phone: true } },
-      lead: { select: { name: true, email: true } },
-      milestones: { orderBy: { sortOrder: "asc" } },
-      _count: {
-        select: {
-          tasks: true,
-          milestones: true,
-          invoices: true,
-          timeEntries: true,
-          assignments: true,
-          earnings: true,
-        },
-      },
-      tasks: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          assignee: { select: { id: true, name: true, email: true } },
-        },
-      },
-    },
-  });
-
-  if (!project) {
-    return <p className="dash-hint">This project no longer exists.</p>;
-  }
-
   const projectMembers = [
     ...(project.lead
       ? [
@@ -90,28 +123,14 @@ export default async function ProjectManage({
           },
         ]
       : []),
-    ...(
-      await prisma.projectAssignment.findMany({
-        where: { projectId },
-        select: { user: { select: { id: true, name: true, email: true } } },
-        orderBy: { assignedAt: "asc" },
-      })
-    ).map((assignment) => assignment.user),
+    ...project.assignments.map((assignment) => assignment.user),
   ].filter(
     (member, index, members) =>
       members.findIndex((item) => item.id === member.id) === index,
   );
 
-  const [doneTasks, credited] = await Promise.all([
-    prisma.task.count({ where: { projectId, status: "DONE" } }),
-    prisma.earning.aggregate({
-      where: { projectId, status: "CREDITED" },
-      _sum: { amount: true },
-    }),
-  ]);
-
+  const { doneTasks, paidOut } = project;
   const now = new Date();
-  const paidOut = Number(credited._sum.amount ?? 0);
   const settled =
     project.status === "DELIVERED" || project.status === "CANCELLED";
   const daysLeft = project.dueDate ? daysBetween(now, project.dueDate) : null;
@@ -368,7 +387,11 @@ export default async function ProjectManage({
       <p className="dash-field-label">
         Team — {project._count.assignments} assigned
       </p>
-      <ProjectTeam projectId={project.id} />
+      <ProjectTeam
+        projectId={project.id}
+        assignments={project.assignments}
+        staff={staff}
+      />
 
       <div className="dash-rule" style={{ margin: "1rem 0" }} />
 

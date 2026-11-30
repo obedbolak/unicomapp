@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
 import "@/app/projects-carousel.css";
 
@@ -96,8 +96,17 @@ function ProjectLink({ href, title }: { href: string; title: string }) {
 export default function ProjectsCarousel() {
   const sectionRef = useRef<HTMLElement>(null);
   const revealed = useInView(sectionRef, { once: true, margin: "-80px" });
-  const reduce = useReducedMotion();
+  const [reduce, setReduce] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncReducedMotion = () => setReduce(mediaQuery.matches);
+
+    syncReducedMotion();
+    mediaQuery.addEventListener("change", syncReducedMotion);
+    return () => mediaQuery.removeEventListener("change", syncReducedMotion);
+  }, []);
 
   // A seamless loop needs the list drawn twice back to back — the CSS slides
   // the whole strip left by exactly one set's width, so the moment the first

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { requireUser } from "@/lib/auth";
 import { updateTaskStatus } from "../admin/actions";
 import {
@@ -16,7 +16,7 @@ import {
   IconCheck,
   IconTrend,
 } from "@/components/dashboard/icons";
-import type { TaskStatus } from "@prisma/client";
+import type { TaskStatus } from "@/types/domain";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
@@ -27,46 +27,28 @@ export default async function StaffDashboard() {
   const user = await requireUser();
   if (!user) redirect("/login?callbackUrl=/dashboard");
 
-  const weekAhead = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  const [tasks, projects, openCount, dueSoon, doneCount] = await Promise.all([
-    prisma.task.findMany({
-      where: { assigneeId: user.id, status: { not: "DONE" } },
-      orderBy: [{ priority: "desc" }, { dueDate: "asc" }],
-      take: 50,
-      include: { project: { select: { title: true } } },
-    }),
-    prisma.project.findMany({
-      where: {
-        OR: [
-          { leadId: user.id },
-          { assignments: { some: { userId: user.id } } },
-        ],
-        status: { notIn: ["CANCELLED"] },
-      },
-      orderBy: { dueDate: "asc" },
-      include: {
-        client: { select: { name: true } },
-        milestones: {
-          where: { completedAt: null },
-          orderBy: { dueDate: "asc" },
-          take: 1,
-        },
-        _count: { select: { tasks: true } },
-      },
-    }),
-    prisma.task.count({
-      where: { assigneeId: user.id, status: { not: "DONE" } },
-    }),
-    prisma.task.count({
-      where: {
-        assigneeId: user.id,
-        status: { not: "DONE" },
-        dueDate: { lte: weekAhead },
-      },
-    }),
-    prisma.task.count({ where: { assigneeId: user.id, status: "DONE" } }),
-  ]);
+  const { tasks, projects, openCount, dueSoon, doneCount } =
+    await serverApiGet<{
+      tasks: {
+        id: string;
+        title: string;
+        priority: string;
+        dueDate: string | null;
+        status: TaskStatus;
+        project: { title: string } | null;
+      }[];
+      projects: {
+        id: string;
+        title: string;
+        status: string;
+        client: { name: string } | null;
+        milestones: { title: string; dueDate: string | null }[];
+        _count: { tasks: number };
+      }[];
+      openCount: number;
+      dueSoon: number;
+      doneCount: number;
+    }>("/api/dashboard/overview");
 
   const firstName = (user.name ?? "there").split(" ")[0];
 

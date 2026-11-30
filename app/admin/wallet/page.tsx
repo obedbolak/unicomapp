@@ -1,6 +1,13 @@
-import { prisma } from "@/lib/prisma";
-import { getWallet } from "@/lib/wallet";
-import { getCapTable } from "@/lib/shares";
+import { serverApiGet } from "@/lib/api.server";
+import type {
+  CapTable,
+  EarningSource,
+  EarningStatus,
+  PaymentMethod,
+  PayoutStatus,
+  UserRole,
+  Wallet,
+} from "@/types/domain";
 import {
   addEarning,
   decideClaim,
@@ -30,43 +37,53 @@ import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
 
 export default async function AdminWalletPage() {
-  const [staff, organizations] = await Promise.all([
-    prisma.user.findMany({
-      where: { active: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, email: true, image: true, role: true },
-    }),
-    prisma.organization.findMany({ orderBy: { name: "asc" } }),
-  ]);
+  const { staff, organizations, wallets, capTable, requests, claims } =
+    await serverApiGet<{
+      staff: {
+        id: string;
+        name: string | null;
+        email: string;
+        image: string | null;
+        role: UserRole[];
+      }[];
+      organizations: { id: string; name: string; slug: string }[];
+      wallets: {
+        id: string;
+        name: string | null;
+        email: string;
+        image: string | null;
+        role: UserRole[];
+        wallet: Wallet;
+      }[];
+      capTable: CapTable;
+      requests: {
+        id: string;
+        userId: string;
+        amount: string | number;
+        currency: string;
+        status: PayoutStatus;
+        method: PaymentMethod;
+        destination: string | null;
+        reference: string | null;
+        note: string | null;
+        requestedAt: Date;
+        user: { name: string | null; email: string };
+      }[];
+      claims: {
+        id: string;
+        amount: string | number;
+        currency: string;
+        source: EarningSource;
+        status: EarningStatus;
+        periodMonth: string | null;
+        note: string | null;
+        createdAt: Date;
+        user: { name: string | null; email: string };
+        project: { title: string } | null;
+      }[];
+    }>("/api/admin/wallet");
 
-  // Only partners can be allocated shares — equity status is set on the Team
-  // page, so the two cannot drift apart.
   const partners = staff.filter((s) => s.role.includes("PARTNER"));
-
-  // One wallet per person. Fine at team scale; if this ever grows past a few
-  // dozen people, replace with a single grouped aggregate.
-  const wallets = await Promise.all(
-    staff.map(async (s) => ({ ...s, wallet: await getWallet(s.id) })),
-  );
-
-  const capTable = await getCapTable();
-
-  const requests = await prisma.payoutRequest.findMany({
-    orderBy: [{ status: "asc" }, { requestedAt: "desc" }],
-    take: 100,
-    include: { user: { select: { name: true, email: true } } },
-  });
-
-  // Fixed-pay claims waiting on a decision. Oldest first — the person who has
-  // been waiting longest should be the one you see at the top.
-  const claims = await prisma.earning.findMany({
-    where: { status: "PENDING", source: { in: ["PROJECT_FEE", "MONTHLY"] } },
-    orderBy: { createdAt: "asc" },
-    include: {
-      user: { select: { name: true, email: true } },
-      project: { select: { title: true } },
-    },
-  });
   const claimsTotal = claims.reduce((s, c) => s + Number(c.amount), 0);
 
   const owed = wallets.reduce((sum, w) => sum + w.wallet.available, 0);

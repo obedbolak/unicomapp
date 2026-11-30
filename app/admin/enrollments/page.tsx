@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { serverApiGet } from "@/lib/api.server";
 import { updateEnrollmentStatus } from "../actions";
 import {
   Badge,
@@ -8,7 +8,11 @@ import {
   money,
   shortDate,
 } from "@/components/dashboard/ui";
-import type { EnrollmentStatus } from "@prisma/client";
+import type {
+  EnrollmentStatus,
+  EnrollmentType,
+  PaymentStatus,
+} from "@/types/domain";
 
 import SubmitButton from "@/components/ui/SubmitButton";
 export const dynamic = "force-dynamic";
@@ -38,12 +42,31 @@ export default async function EnrollmentsPage({
   const type =
     sp.type === "TRAINING" || sp.type === "INTERNSHIP" ? sp.type : undefined;
 
-  const enrollments = await prisma.enrollment.findMany({
-    where: { ...(status ? { status } : {}), ...(type ? { type } : {}) },
-    orderBy: { createdAt: "desc" },
-    take: 200,
-    include: { payments: { select: { amount: true, status: true } } },
-  });
+  const qs = new URLSearchParams();
+  if (status) qs.set("status", status);
+  if (type) qs.set("type", type);
+
+  const { enrollments } = await serverApiGet<{
+    enrollments: {
+      id: string;
+      reference: string;
+      type: EnrollmentType;
+      status: EnrollmentStatus;
+      fullName: string;
+      email: string;
+      phone: string;
+      country: string;
+      courseName: string;
+      cohortLabel: string | null;
+      level: string | null;
+      plan: string | null;
+      months: number | null;
+      priceLabel: string | null;
+      emailSent: boolean;
+      createdAt: Date;
+      payments: { amount: string | number; status: PaymentStatus }[];
+    }[];
+  }>(`/api/admin/enrollments${qs.toString() ? `?${qs.toString()}` : ""}`);
 
   return (
     <>
