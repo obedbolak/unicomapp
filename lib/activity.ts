@@ -1,6 +1,6 @@
 // lib/activity.ts
 // Pure UI helper for formatting audit-trail action labels.
-// Writing to the audit trail now lives exclusively in unicomteam-server.
+// yWriting to the audit trail now lives exclusively in unicomteam-server.
 
 export type ActivityEntity =
   | "Enrollment"
